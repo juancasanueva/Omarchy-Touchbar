@@ -62,6 +62,9 @@ def ellipsize(text: str, size: float, max_width: float, weight: int = 400) -> st
 
 
 # Claude drawer type sizes (px on the 60 px tall strip).
+WINDOW_ICON = 40.0
+WINDOW_NAME = 17.0
+
 CLAUDE_TITLE = 24.0
 CLAUDE_SUB = 20.0
 CLAUDE_LABEL = 15.0
@@ -564,17 +567,6 @@ class Renderer:
         p = self.p
         out = self._drawer_shell()
         windows = model.windows
-        out.append(
-            text(
-                L.DRAWER_X + 12,
-                26,
-                f"Windows · {len(windows)}",
-                10,
-                p.text_dim,
-                600,
-                spacing=0.5,
-            )
-        )
         visible = L.WINDOW_VISIBLE
         for index, window in enumerate(windows[: visible + 1]):
             card = L.window_card(index, model.window_scroll)
@@ -584,26 +576,29 @@ class Renderer:
             out.append(rect(card.x, card.y, card.w, card.h, p.cell, 10))
             if active:
                 out.append(rect(card.x, card.y + 8, 2.5, card.h - 16, p.accent, 1.25))
-            icon_x = card.x + 26
+            # Large icon and name so the cards read at a glance on the bar.
+            size = WINDOW_ICON
+            icon_x = card.x + 10 + size / 2
             if window.get("icon"):
                 out.append(
-                    f'<image x="{icon_x - 14:g}" y="{card.cy - 14:g}" width="28" height="28" '
+                    f'<image x="{icon_x - size / 2:g}" y="{card.cy - size / 2:g}" '
+                    f'width="{size:g}" height="{size:g}" '
                     f'xlink:href="{window["icon"]}" preserveAspectRatio="xMidYMid meet" '
                     f'xmlns:xlink="http://www.w3.org/1999/xlink"/>'
                 )
             else:
-                out.append(rect(icon_x - 14, card.cy - 14, 28, 28, p.raised, 7))
+                out.append(rect(icon_x - size / 2, card.cy - size / 2, size, size, p.raised, 9))
                 initial = (window.get("app") or "?").strip()[:1].upper()
                 out.append(
-                    text(icon_x, card.cy + 5, initial, 15, p.fg_bright, 600, "middle")
+                    text(icon_x, card.cy + 8, initial, 22, p.fg_bright, 600, "middle")
                 )
-            label_x = card.x + 48
+            label_x = icon_x + size / 2 + 8
             out.append(
                 text(
                     label_x,
-                    card.cy + 4,
-                    ellipsize(window.get("app") or "", 11, card.right - label_x - 10),
-                    11,
+                    card.cy + 6,
+                    ellipsize(window.get("app") or "", WINDOW_NAME, card.right - label_x - 8),
+                    WINDOW_NAME,
                     p.fg_bright if active else p.fg,
                     500,
                 )
