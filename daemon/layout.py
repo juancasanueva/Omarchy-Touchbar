@@ -18,9 +18,12 @@ from .config import CANVAS_H, CANVAS_W, MAX_WORKSPACES
 
 PAD = 8.0
 MENU_W = 56.0
-MENU_GAP = 6.0
+# A wider gap after the menu keeps its large icon clear of the workspaces;
+# the workspaces are 2 px narrower to pay for it, so five of them still end
+# at x = 406, where the drawers and quick actions expect them to.
+MENU_GAP = 16.0
 
-WS_W = 64.0
+WS_W = 62.0
 WS_GAP = 4.0
 
 ACT_GAP = 6.0
