@@ -318,7 +318,7 @@ class Renderer:
         # Menu
         cell = lay.menu.inset(0, 4)
         out.append(rect(cell.x, cell.y, cell.w, cell.h, p.cell, 10))
-        out.append(icon("menu", cell.cx, cell.cy, 20, p.fg))
+        out.append(self._button_icon("menu", cell.cx, cell.cy, p.fg))
 
         # Workspaces
         for i, rect_ in enumerate(lay.workspaces):
@@ -465,13 +465,17 @@ class Renderer:
         )
         return "".join(out)
 
+    def _button_icon(self, name: str, cx: float, cy: float, color: str) -> str:
+        """An icon at the quick actions' size, for the menu and sun buttons."""
+        size = self.action_icon_size if not self.action_labels else 26.0
+        stroke = 1.7 if size < 40 else 1.5
+        return icon(name, cx, cy, size, color, stroke)
+
     def _sun_button(self) -> str:
         p = self.p
         sun = L.HOME.sun
-        size = self.action_icon_size if not self.action_labels else 26.0
-        stroke = 1.7 if size < 40 else 1.5
-        return rect(sun.x, sun.y, sun.w, sun.h, p.cell, 10) + icon(
-            "sun", sun.cx, sun.cy, size, p.fg, stroke
+        return rect(sun.x, sun.y, sun.w, sun.h, p.cell, 10) + self._button_icon(
+            "sun", sun.cx, sun.cy, p.fg
         )
 
     # -- drawers -------------------------------------------------------------
