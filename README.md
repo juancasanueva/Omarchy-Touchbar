@@ -1,7 +1,6 @@
 # Touch Bar for Omarchy
 
-[![Home strip: menu, workspaces, Claude mascot, quick actions, system vitals, sun and mute buttons](docs/screenshots/home.png)](docs/screenshots/home.png)
-*Home — menu, five workspaces, the Claude mascot, eight quick actions, system vitals, the sun button for the controls and mute.*
+![Touch Bar for Omarchy: the home, Claude, controls, vitals and window strips](preview.png)
 
 Based on [ewweberlin/Omarchy-Touchbar](https://github.com/ewweberlin/Omarchy-Touchbar)
 by Ewgeni Weber, with a Claude Code mascot and other changes of my own.
@@ -34,6 +33,9 @@ and volume sliders.
 The whole strip is one SVG rendered by [`tiny-dfr`](https://github.com/WhatAmISupposedToPutHere/tiny-dfr)
 and painted on the Touch Bar. It follows the active Omarchy theme, so there is
 nothing to style by hand.
+
+[![Home strip: menu, workspaces, Claude mascot, quick actions, system vitals, sun and mute buttons](docs/screenshots/home.png)](docs/screenshots/home.png)
+*Home — menu, five workspaces, the Claude mascot, eight quick actions, system vitals, the sun button for the controls and mute.*
 
 [![Controls drawer with brightness and volume sliders](docs/screenshots/controls.png)](docs/screenshots/controls.png)
 *Controls — brightness and volume side by side, with large mute and close buttons.*
