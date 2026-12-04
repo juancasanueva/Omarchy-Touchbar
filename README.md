@@ -334,6 +334,18 @@ wider than the button would be cut off at both ends.
 Set `OMARCHY_TOUCHBAR_PANEL_WIDTH` (for example `2008`) to render for another
 panel, such as with the preview tool.
 
+### Tests
+
+The panel detection and canvas geometry have tests that need only Python's
+standard library:
+
+```sh
+python3 -B -m unittest discover -s tests
+```
+
+Keep `-B`: inside the installed plugin folder, a `__pycache__` directory makes
+the shell reload the plugin.
+
 Two tiny-dfr behaviours drive the design:
 
 - **SVGs are cached at config load.** Changing the file on disk does nothing

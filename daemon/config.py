@@ -7,6 +7,7 @@ preview tool imports the renderer and layout through the same modules.
 from __future__ import annotations
 
 import json
+import math
 import os
 from pathlib import Path
 
@@ -68,10 +69,11 @@ def canvas_geometry(panel_w: int) -> tuple[int, int]:
         # Esc + our Stretch = 23 button; values measured on the 2170 px panel.
         return 2079, 91
     # No esc: tiny-dfr's virtual button width times our stretch, plus the
-    # spacing between the virtual buttons the stretch spans.
+    # spacing between the virtual buttons the stretch spans. tiny-dfr floors
+    # the spanned part, then truncates the total to an integer width.
     units = STRETCH
     unit_w = (panel_w - _TINY_DFR_SPACING * (units - 1)) / units
-    canvas_w = int(unit_w + (units - 1) * (unit_w + _TINY_DFR_SPACING))
+    canvas_w = int(unit_w + math.floor((units - 1) * (unit_w + _TINY_DFR_SPACING)))
     return canvas_w, 0
 
 
