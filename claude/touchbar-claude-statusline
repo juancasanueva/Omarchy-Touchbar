@@ -1,13 +1,57 @@
 #!/bin/sh
-# Claude Code status line tap for the Omarchy Touch Bar: saves the payload
-# Claude Code hands to status lines (plan usage limits, context size) so the
-# Touch Bar can show it. Prints nothing.
+# Claude Code status line tap for the Omarchy Touch Bar: saves the plan usage
+# limits and context size from the payload Claude Code hands to status lines,
+# so the Touch Bar can show them. Prints nothing.
+#
+# Only the fields the Touch Bar reads are kept (model id, context window size,
+# rate limits); the rest of the payload (paths, cost, workspace) is dropped.
+# Files are private to you: directories 0700, files 0600.
 # Linux port of claudebar-statusline.sh from nokzon/touchbar-claude (MIT).
-dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-touchbar/claude/status"
+umask 077
+root="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-touchbar/claude"
+dir="$root/status"
 mkdir -p "$dir" 2>/dev/null
+chmod 700 "$root" "$dir" 2>/dev/null
 input=$(cat)
-sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+
+if command -v jq >/dev/null 2>&1; then
+  sid=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
+  kept=$(printf '%s' "$input" | jq -c '
+    def window: if type == "object" then {used_percentage, resets_at} else null end;
+    {
+      model: { id: .model.id },
+      context_window: {
+        context_window_size: .context_window.context_window_size,
+        current_usage: (if .context_window.current_usage == null then null else true end)
+      },
+      rate_limits: {
+        five_hour: (.rate_limits.five_hour | window),
+        seven_day: (.rate_limits.seven_day | window)
+      }
+    }' 2>/dev/null)
+else
+  out=$(printf '%s' "$input" | python3 -I -c 'import json, sys
+d = json.load(sys.stdin)
+def get(obj, key):
+    return obj.get(key) if isinstance(obj, dict) else None
+def window(w):
+    return {"used_percentage": w.get("used_percentage"), "resets_at": w.get("resets_at")} if isinstance(w, dict) else None
+cw, rl = get(d, "context_window"), get(d, "rate_limits")
+print(str(get(d, "session_id") or ""))
+print(json.dumps({
+    "model": {"id": get(get(d, "model"), "id")},
+    "context_window": {
+        "context_window_size": get(cw, "context_window_size"),
+        "current_usage": None if get(cw, "current_usage") is None else True,
+    },
+    "rate_limits": {"five_hour": window(get(rl, "five_hour")), "seven_day": window(get(rl, "seven_day"))},
+}, separators=(",", ":")))' 2>/dev/null)
+  sid=$(printf '%s\n' "$out" | sed -n 1p)
+  kept=$(printf '%s\n' "$out" | sed -n 2p)
+fi
+
+[ -z "$kept" ] && exit 0
 sid=$(printf '%s' "$sid" | tr -cd 'A-Za-z0-9_-')
 [ -z "$sid" ] && sid=default
-printf '%s' "$input" > "$dir/$sid.tmp" && mv -f "$dir/$sid.tmp" "$dir/$sid.json"
+printf '%s' "$kept" > "$dir/$sid.tmp" && mv -f "$dir/$sid.tmp" "$dir/$sid.json"
 exit 0

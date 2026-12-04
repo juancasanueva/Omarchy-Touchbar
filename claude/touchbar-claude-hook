@@ -4,15 +4,21 @@
 #
 # Writes $XDG_STATE_HOME/omarchy-touchbar/claude/sessions/<id> as
 #   "state since workStart updated tool"
-# and meta/<id> as transcript, cwd, (unused), ancestor pids, project, branch.
+# and meta/<id> as transcript, (unused), (unused), ancestor pids, project, branch.
+# The transcript path is how the Touch Bar finds the model and context size;
+# the working directory itself is not kept, only the project and branch name.
+# Everything is private to you: directories 0700, files 0600.
 # Must stay silent on stdout: UserPromptSubmit output is added to the prompt.
 # Linux port of claudebar-hook.sh from nokzon/touchbar-claude (MIT).
 
+umask 077
 state="$1"
 root="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-touchbar/claude"
 dir="$root/sessions"
 meta="$root/meta"
 mkdir -p "$dir" "$meta" 2>/dev/null
+# Directories made by older versions were 0755.
+chmod 700 "$root" "$dir" "$meta" 2>/dev/null
 
 input=$(cat)
 if command -v jq >/dev/null 2>&1; then
@@ -62,7 +68,7 @@ GIT
     case "$common" in /*/.git) common=${common%/.git}; project=${common##*/} ;; esac  # worktree: name the main repo
     case "$ref" in refs/heads/*) branch=${ref#refs/heads/} ;; esac
   fi
-  printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$transcript" "$cwd" "" "$chain" "$project" "$branch" > "$meta/$sid.tmp" &&
+  printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$transcript" "" "" "$chain" "$project" "$branch" > "$meta/$sid.tmp" &&
     mv -f "$meta/$sid.tmp" "$meta/$sid"
 fi
 

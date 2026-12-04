@@ -136,8 +136,10 @@ echo working > "$XDG_RUNTIME_DIR/omarchy-touchbar/claude-preview"   # idle|worki
 
 Every animation frame is a tiny-dfr reload, so frames follow `max_fps`, the
 idle walk plays `claude_idle_loops` times before resting, and nothing animates
-while the lid is closed. Note that the project and branch names are painted
-into the SVG under `/etc/tiny-dfr`, which is world-readable.
+while the lid is closed. The project and branch names are painted into the
+frame under `/etc/tiny-dfr/omarchy-touchbar/`, which only you and tiny-dfr can
+read. The hooks keep their files in `~/.local/state/omarchy-touchbar/claude`
+(mode 0700), and store only the fields the Touch Bar shows.
 
 ## Themes
 
@@ -172,7 +174,7 @@ bin/install
 ```
 
 Running `bin/install` from the cloned plugin directory is still required for the
-hook, udev rule and `/etc/tiny-dfr` permissions. If you install `tiny-dfr` later,
+hook, udev rule and tiny-dfr config. If you install `tiny-dfr` later,
 re-run `bin/install` afterwards.
 
 ### After installing tiny-dfr
@@ -204,10 +206,14 @@ bin/install
 2. enables the plugin in `~/.config/omarchy/shell.json` (via the official
    `omarchy plugin enable` command when the shell is running)
 3. installs the theme-set hook
-4. installs a udev rule for the Touch Bar digitizer and the internal keyboard
-5. gives your user write access to `/etc/tiny-dfr` so the daemon can publish
-   frames atomically
-6. enables `tiny-dfr.service` if the package ships it
+4. installs a udev rule for the Touch Bar digitizer (only that device; the
+   keyboard is left alone)
+5. writes `/etc/tiny-dfr/config.toml` as root, keeping any config that was
+   there as `config.toml.before-omarchy-touchbar` (`bin/uninstall` restores it)
+6. creates `/etc/tiny-dfr/omarchy-touchbar/`, the one directory the daemon
+   writes to: owned by you, group `nobody` (tiny-dfr's user), mode 2750.
+   `/etc/tiny-dfr` itself stays root-owned
+7. enables `tiny-dfr.service` if the package ships it
 
 Use `bin/install --no-system` to skip the sudo steps, `--dry-run` to see the
 plan without changing anything, or `--link` to symlink this checkout instead of
@@ -233,7 +239,9 @@ returns to the home strip. Drawer idle-close can be disabled in the settings.
 Holding **Fn** switches tiny-dfr to its normal function-key layer. The daemon
 stops publishing while Fn is held, because a tiny-dfr config reload would force
 the layer back to the media layer. When Fn is released the latest frame is
-published again.
+published again. Hyprland tells the daemon about Fn: the daemon adds two
+in-memory, non-consuming binds on Fn that only emit an event on Hyprland's
+event socket, so it never opens the keyboard itself.
 
 ## Configuration
 
@@ -350,10 +358,11 @@ the shell reload the plugin.
 Two tiny-dfr behaviours drive the design:
 
 - **SVGs are cached at config load.** Changing the file on disk does nothing
-  until `/etc/tiny-dfr/config.toml` is rewritten. A repaint is therefore an
-  atomic SVG write followed by an atomic config rewrite (tiny-dfr watches the
-  config for `IN_MOVED_TO`), which is why `bin/install` needs directory write
-  access to `/etc/tiny-dfr`.
+  until tiny-dfr reloads `/etc/tiny-dfr/config.toml`. It watches that file for
+  `IN_CLOSE`, which a read-only open also triggers, so a repaint is an atomic
+  write of `/etc/tiny-dfr/omarchy-touchbar/frame.svg` followed by opening the
+  config for reading. The config itself is written once by `bin/install` and
+  stays root-owned.
 - **A config reload clears the touch map.** The stretched button deliberately
   has **no `Action`**: tiny-dfr is a pure display and all input comes from the
   daemon's own evdev read. That is what makes live slider redraws safe.
@@ -375,9 +384,9 @@ reachable by x alone — which is why brightness and volume sit side by side
 instead of in two stacked rows.
 
 The node lives on `seat-touchbar`, so logind never grants the session a uaccess
-ACL for it. `bin/install` installs a udev rule that hands the digitizer and the
-internal keyboard (which carries Fn) to the installing user as `OWNER`,
-`GROUP=input`, `MODE=0660`.
+ACL for it. `bin/install` installs a udev rule that hands the digitizer to the
+installing user as `OWNER`, `GROUP=input`, `MODE=0660`. No keyboard device is
+opened: Fn comes from Hyprland.
 
 ### Sensors used
 
@@ -399,10 +408,10 @@ internal keyboard (which carries Fn) to the installing user as `OWNER`,
 |---|---|
 | `manifest.json`, `Service.qml` | the shell plugin: a supervisor that keeps the daemon alive |
 | `daemon/` | the runtime: layout, renderer, state machine, input, sensors, Hyprland bridge |
-| `bin/install`, `bin/uninstall` | install the plugin, hook, udev rule and `/etc/tiny-dfr` permissions |
+| `bin/install`, `bin/uninstall` | install the plugin, hook, udev rule and tiny-dfr config |
 | `hooks/10-omarchy-touchbar` | theme-set hook that asks the daemon to repaint |
 | `claude/`, `bin/install-claude` | Claude Code hook and status-line tap, and their installer |
-| `udev/90-omarchy-touchbar.rules` | device permissions for the digitizer and internal keyboard |
+| `udev/90-omarchy-touchbar.rules` | device permissions for the Touch Bar digitizer |
 | `docs/screenshots/` | the preview images above |
 | `preview.png` | the Omarchy plugin marketplace listing image, built from the screenshots |
 
@@ -460,9 +469,9 @@ daemon keeps `appletb_backlight` at full while the lid is open; install
 
 **Fn gets stuck on the function row.**
 tiny-dfr repaints its own layer on a config reload, so the daemon suppresses
-paints while Fn is down. If it still happens, check that the internal keyboard
-node is the one the daemon opened (its log prints the path), then release and
-press Fn once more.
+paints while Fn is down. If it still happens, check that Hyprland has the
+daemon's Fn binds (`hyprctl binds | grep -i "touch bar"`); the daemon adds them
+again whenever Hyprland reloads its config.
 
 ## Uninstall
 
@@ -472,7 +481,8 @@ omarchy restart shell
 ```
 
 This removes the plugin copy (or symlink), the shell entry, the theme hook, the
-udev rule, the generated SVG and a generated `config.toml`. It deliberately
+udev rule and the frame directory, and puts back the `config.toml` you had
+before installing (or removes the generated one if there was none). It deliberately
 leaves the `tiny-dfr` package, `/usr/share/tiny-dfr`, your settings file and a
 git-managed plugin directory (remove that with
 `omarchy plugin remove juancasanueva.touchbar`).

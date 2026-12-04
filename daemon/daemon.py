@@ -4,6 +4,9 @@ The expensive part of a repaint is not drawing (that is a few milliseconds of
 string building); it is tiny-dfr re-reading /etc/tiny-dfr/config.toml and
 re-parsing the SVG with librsvg. So repaints are coalesced, skipped when the
 document did not change, and suppressed while Fn is held.
+
+The daemon writes only the frame (config.SVG_PATH). The config is root-owned
+and written by bin/install; reading it is enough to make tiny-dfr reload.
 """
 
 from __future__ import annotations
@@ -50,21 +53,39 @@ def _read_int(path: Path) -> int | None:
         return None
 
 
-def _write_atomic(path: Path, data: bytes, mode: int = 0o644) -> None:
-    """Write via tmp + os.replace.
+def _write_atomic(path: Path, data: bytes, mode: int = 0o640) -> None:
+    """Write via tmp + os.replace, so tiny-dfr never reads half a frame.
 
-    tiny-dfr watches the config path with IN_MOVED_TO, so an in-place write
-    would never be seen. The SVG stays world-readable because tiny-dfr renders
-    it as `nobody`.
+    0640: FRAME_DIR is setgid `nobody`, so the group is the one tiny-dfr reads
+    icons as. Nobody else needs the frame.
     """
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, mode)
     try:
+        os.fchmod(fd, mode)
         os.write(fd, data)
     finally:
         os.close(fd)
-    os.chmod(tmp, mode)
     os.replace(tmp, path)
+
+
+def _poke_config() -> None:
+    """Make tiny-dfr reload its config, and with it our frame.
+
+    tiny-dfr watches /etc/tiny-dfr/config.toml for IN_CLOSE, which fires for a
+    read-only open as well, so the root-owned config never has to be written.
+    """
+    fd = os.open(config.TINY_DFR_CONFIG, os.O_RDONLY | os.O_NONBLOCK)
+    os.close(fd)
+
+
+def _config_matches() -> bool | None:
+    """Whether the installed tiny-dfr config is ours and fits this panel."""
+    try:
+        installed = config.TINY_DFR_CONFIG.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    return installed == config.config_text()
 
 
 class Daemon:
@@ -107,6 +128,8 @@ class Daemon:
         self.strip.sync_workspaces()
         self.strip.refresh_windows(force=True)
         self.input = InputHub(self.settings)
+        self.hypr.on_fn = self.input.wake
+        self.fn_was_down = False
 
         self.last_svg = ""
         self.next_paint = 0.0
@@ -158,10 +181,12 @@ class Daemon:
                 f"{config.PANEL_W} px and restarting if a different one appears",
                 flush=True,
             )
+        self._check_config()
         try:
             while self.running:
                 now = time.monotonic()
                 events = self.input.poll(self._timeout(now))
+                self._maybe_fn()
                 if events:
                     self._handle(events, now)
                 self._maybe_theme()
@@ -177,6 +202,21 @@ class Daemon:
             self.input.close()
             self.hypr.stop()
             print("touchbar: stopped", flush=True)
+
+    @staticmethod
+    def _check_config() -> None:
+        matches = _config_matches()
+        if matches is None:
+            print(
+                f"touchbar: {config.TINY_DFR_CONFIG} is missing; run bin/install",
+                flush=True,
+            )
+        elif not matches:
+            print(
+                f"touchbar: {config.TINY_DFR_CONFIG} is not the config for this "
+                f"{config.PANEL_W} px panel; run bin/install to rewrite it",
+                flush=True,
+            )
 
     def _maybe_panel(self, now: float) -> None:
         if not self.watch_panel or now < self.next_panel_check:
@@ -197,16 +237,20 @@ class Daemon:
 
     # -- input ---------------------------------------------------------------
 
+    def _maybe_fn(self) -> None:
+        down = self.hypr.fn_down
+        if down == self.fn_was_down:
+            return
+        self.fn_was_down = down
+        if not down:
+            # tiny-dfr is back on the media layer; make sure it shows our
+            # latest state rather than a frame from before Fn.
+            self.strip.dirty = True
+
     def _handle(self, events: list[dict], now: float) -> None:
         for event in events:
             kind = event.get("type")
-            if kind == "fn":
-                if not event.get("down"):
-                    # tiny-dfr is back on the media layer; make sure it shows
-                    # our latest state rather than a frame from before Fn.
-                    self.strip.dirty = True
-                continue
-            if self.input.fn_down:
+            if self.hypr.fn_down:
                 # The F-key layer is up and tiny-dfr is handling touches itself.
                 continue
             self._wake(now)
@@ -353,7 +397,7 @@ class Daemon:
     # -- painting ------------------------------------------------------------
 
     def _paint(self, now: float, force: bool = False) -> None:
-        if self.input.fn_down and not force:
+        if self.hypr.fn_down and not force:
             return
         svg = self.renderer.render(self.strip.model(now))
         if svg == self.last_svg and not force:
@@ -373,14 +417,14 @@ class Daemon:
 
     def _publish(self, svg: str, now: float) -> bool:
         try:
-            _write_atomic(config.SVG_PATH, svg.encode("utf-8"), 0o644)
-            _write_atomic(config.TINY_DFR_CONFIG, config.config_text().encode("utf-8"), 0o644)
+            _write_atomic(config.SVG_PATH, svg.encode("utf-8"))
+            _poke_config()
         except OSError as exc:
             if now >= self.retry_at:
                 self.retry_at = now + PUBLISH_RETRY_SECONDS
                 print(
-                    f"touchbar: cannot publish to {config.TINY_DFR_DIR}: {exc}\n"
-                    "touchbar: run bin/install to fix permissions",
+                    f"touchbar: cannot publish to {config.FRAME_DIR}: {exc}\n"
+                    "touchbar: run bin/install to set it up",
                     flush=True,
                 )
             return False
