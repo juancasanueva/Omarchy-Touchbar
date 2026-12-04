@@ -63,9 +63,9 @@ def ellipsize(text: str, size: float, max_width: float, weight: int = 400) -> st
 
 # Claude drawer type sizes (px on the 60 px tall strip).
 CLAUDE_TITLE = 24.0
-CLAUDE_SUB = 18.0
-CLAUDE_LABEL = 10.5
-CLAUDE_VALUE = 18.0
+CLAUDE_SUB = 20.0
+CLAUDE_LABEL = 15.0
+CLAUDE_VALUE = 24.0
 
 
 # --- primitives --------------------------------------------------------------
@@ -674,7 +674,7 @@ class Renderer:
         if not d:
             return text(x, CANVAS_H / 2 + 6, "No details for this session yet", 16, p.text_dim)
         out: list[str] = []
-        label_y, value_y = 22.0, 47.0
+        label_y, value_y = 20.0, 49.0
         first = True
 
         def chip(label: str, value: str, gauge: float | None = None,
@@ -692,12 +692,12 @@ class Renderer:
             first = False
             room = right - x
             out.append(text(x, label_y, ellipsize(label, CLAUDE_LABEL, room, 600),
-                            CLAUDE_LABEL, p.muted, 600, spacing=0.6))
+                            CLAUDE_LABEL, p.text_dim, 600, spacing=0.6))
             vx = x
             if gauge is not None:
                 g = max(0.0, min(1.0, gauge))
-                out.append(rect(x, value_y - 10, gauge_w, 7, p.track, 3.5))
-                out.append(rect(x, value_y - 10, max(3.0, gauge_w * g), 7,
+                out.append(rect(x, value_y - 12, gauge_w, 7, p.track, 3.5))
+                out.append(rect(x, value_y - 12, max(3.0, gauge_w * g), 7,
                                 self._gauge_color(g), 3.5))
                 vx = x + gauge_w + 10
             out.append(text(vx, value_y, ellipsize(value, CLAUDE_VALUE, right - vx, 500),
