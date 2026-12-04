@@ -782,8 +782,8 @@ class Renderer:
             out.append(rect(card.x, card.y, card.w, card.h, p.cell, 10))
             # Large type: label and detail on top, the value under them, then
             # a thin gauge along the bottom edge.
-            out.append(text(card.x + 12, card.y + 17, label, 11, p.muted, 600, spacing=0.6))
-            out.append(text(card.right - 12, card.y + 17, sub, 13, p.text_dim, 500, "end"))
+            out.append(text(card.x + 12, card.y + 18, label, 15, p.text_dim, 600, spacing=0.6))
+            out.append(text(card.right - 12, card.y + 18, sub, 16, p.fg, 500, "end"))
             out.append(text(card.x + 12, card.y + 44, value, 27, p.fg_bright, 600))
             if fraction > 0:
                 out.append(rect(card.x + 12, card.bottom - 6, card.w - 24, 3, p.track, 1.5))
