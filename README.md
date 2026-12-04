@@ -320,7 +320,8 @@ digitizer that reports a real y axis.
 
 Touch Bar panels are either 2170×60 or 2008×60 (the MacBookPro16,x models with
 a physical Esc key). The daemon reads the width from the `appletbdrm` connector
-in `/sys/class/drm` at startup and falls back to 2170.
+in `/sys/class/drm` at startup. If the driver has not bound yet it assumes
+2170, logs it, and restarts itself once a panel of a different width appears.
 
 On a 2170 px panel `tiny-dfr` force-inserts an `esc` cell at index 0 of both
 layers. With `Stretch = 23` the single stretched button starts at panel x = 91

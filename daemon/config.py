@@ -75,14 +75,20 @@ def canvas_geometry(panel_w: int) -> tuple[int, int]:
     return canvas_w, 0
 
 
-def _panel_width() -> int:
+def _panel_width() -> tuple[int, str]:
+    """(width, source): source is "env", "drm" or "default"."""
     override = os.environ.get(PANEL_W_ENV, "").strip()
     if override:
         try:
-            return int(override)
+            return int(override), "env"
         except ValueError:
             pass
-    return detect_panel_width() or DEFAULT_PANEL_W
+    detected = detect_panel_width()
+    if detected:
+        return detected, "drm"
+    # Usually the appletbdrm driver has not bound yet. The daemon keeps looking
+    # and restarts itself once the real panel turns up (see daemon.py).
+    return DEFAULT_PANEL_W, "default"
 
 
 # The media layer is a single stretched button whose SVG is our whole canvas.
@@ -90,7 +96,7 @@ def _panel_width() -> int:
 # which clears its touch map and would fire a half-pressed key.
 STRETCH = 23
 
-PANEL_W = _panel_width()
+PANEL_W, PANEL_W_SOURCE = _panel_width()
 CANVAS_W, CANVAS_X0 = canvas_geometry(PANEL_W)
 
 # Nine workspaces fit before the quick actions get too narrow to label.

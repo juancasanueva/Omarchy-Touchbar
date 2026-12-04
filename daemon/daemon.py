@@ -27,6 +27,9 @@ from .strip import Strip
 KEEPALIVE_SECONDS = 5.0
 PUBLISH_RETRY_SECONDS = 30.0
 PAINT_RETRY_SECONDS = 2.0
+PANEL_RECHECK_SECONDS = 2.0
+# EX_TEMPFAIL: asks Service.qml to start the daemon again.
+RESTART_EXIT_CODE = 75
 BRIGHTNESS_POLL_SECONDS = 2.0
 TOUCH_BACKLIGHT = Path("/sys/class/backlight/appletb_backlight")
 LID_STATE = Path("/proc/acpi/button/lid")
@@ -111,6 +114,11 @@ class Daemon:
         self.next_keepalive = 0.0
         self.next_brightness_poll = 0.0
         self.next_parent_check = 0.0
+        # Layout is computed from the panel width at import, so a panel that
+        # shows up after start (driver bound late) needs a fresh process.
+        self.watch_panel = config.PANEL_W_SOURCE == "default"
+        self.next_panel_check = 0.0
+        self.restart_requested = False
 
         signal.signal(signal.SIGTERM, self._on_signal)
         signal.signal(signal.SIGINT, self._on_signal)
@@ -144,6 +152,12 @@ class Daemon:
             f"at panel x={config.CANVAS_X0}",
             flush=True,
         )
+        if self.watch_panel:
+            print(
+                f"touchbar: no Touch Bar panel found in /sys/class/drm; assuming "
+                f"{config.PANEL_W} px and restarting if a different one appears",
+                flush=True,
+            )
         try:
             while self.running:
                 now = time.monotonic()
@@ -152,6 +166,7 @@ class Daemon:
                     self._handle(events, now)
                 self._maybe_theme()
                 self._maybe_parent(now)
+                self._maybe_panel(now)
                 self._sample(now)
                 self.strip.tick(now)
                 self.strip.flush(now)
@@ -162,6 +177,23 @@ class Daemon:
             self.input.close()
             self.hypr.stop()
             print("touchbar: stopped", flush=True)
+
+    def _maybe_panel(self, now: float) -> None:
+        if not self.watch_panel or now < self.next_panel_check:
+            return
+        self.next_panel_check = now + PANEL_RECHECK_SECONDS
+        width = config.detect_panel_width()
+        if width is None:
+            return
+        self.watch_panel = False
+        if config.canvas_geometry(width) == (config.CANVAS_W, config.CANVAS_X0):
+            return
+        print(
+            f"touchbar: found a {width} px panel; restarting to resize the canvas",
+            flush=True,
+        )
+        self.restart_requested = True
+        self.running = False
 
     # -- input ---------------------------------------------------------------
 
@@ -365,4 +397,5 @@ def main(argv: list[str] | None = None) -> int:
     daemon = Daemon(managed=args.managed, verbose=args.verbose)
     daemon._paint(time.monotonic(), force=True)
     daemon.run()
-    return 0
+    # Non-zero so the supervisor (Service.qml) starts us again right away.
+    return RESTART_EXIT_CODE if daemon.restart_requested else 0
