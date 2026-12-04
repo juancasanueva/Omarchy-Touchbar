@@ -219,8 +219,12 @@ CONTROL_ICON = 24.0
 CONTROL_TRACK_W = 600.0
 CONTROL_TRACK_H = 22.0
 CONTROL_TRACK_Y = (CANVAS_H - CONTROL_TRACK_H) / 2
-CONTROL_CLOSE = Rect(2023.0, 14, 40, 32)
-CONTROL_MUTE = Rect(1948.0, 16, 40, 28)
+# Every drawer ends in a full-height close cell, like the home strip's buttons,
+# running from x = 2023 to the strip's right padding. The controls drawer puts
+# a matching mute cell just left of it.
+DRAWER_CLOSE = Rect(2023.0, 5, CANVAS_W - PAD - 2023.0, CANVAS_H - 10)
+CONTROL_CLOSE = DRAWER_CLOSE
+CONTROL_MUTE = Rect(DRAWER_CLOSE.x - 8 - DRAWER_CLOSE.w, 5, DRAWER_CLOSE.w, CANVAS_H - 10)
 
 # Brightness and volume sit side by side, not stacked: the digitizer reports
 # only X (see input.py), so two rows would be indistinguishable to a finger.
@@ -241,7 +245,7 @@ WINDOW_CARD_H = 48.0
 WINDOW_CARD_Y = 6.0
 WINDOW_CARD_X = 420.0
 WINDOW_CARD_GAP = 8.0
-WINDOW_CLOSE = Rect(2023.0, 14, 40, 32)
+WINDOW_CLOSE = DRAWER_CLOSE
 WINDOW_VISIBLE = 9
 
 VITALS_Y = 2.0
@@ -249,7 +253,7 @@ VITALS_H = 56.0
 VITALS_X = 424.0
 VITALS_W = 258.5
 VITALS_GAP = 8.0
-VITALS_CLOSE = Rect(2023.0, 14, 40, 32)
+VITALS_CLOSE = DRAWER_CLOSE
 
 
 # Claude drawer: the mascot stage and status text on the left (tap to jump to
@@ -257,7 +261,7 @@ VITALS_CLOSE = Rect(2023.0, 14, 40, 32)
 CLAUDE_STAGE = Rect(DRAWER_X + 4, 0, 150.0, CANVAS_H)
 CLAUDE_TEXT_X = DRAWER_X + 150.0
 CLAUDE_DETAILS_X = 1190.0
-CLAUDE_CLOSE = Rect(2023.0, 14, 40, 32)
+CLAUDE_CLOSE = DRAWER_CLOSE
 CLAUDE_FOCUS_ZONE = Rect(DRAWER_X, 0, CLAUDE_DETAILS_X - DRAWER_X, CANVAS_H)
 CLAUDE_DETAILS_ZONE = Rect(
     CLAUDE_DETAILS_X, 0, CLAUDE_CLOSE.x - CLAUDE_DETAILS_X, CANVAS_H
