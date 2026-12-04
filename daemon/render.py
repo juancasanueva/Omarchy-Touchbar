@@ -467,7 +467,8 @@ class Renderer:
         return "".join(out)
 
     def _button_icon(self, name: str, cx: float, cy: float, color: str) -> str:
-        """An icon at the quick actions' size, for the menu and sun buttons."""
+        """An icon at the quick actions' size, for the menu, sun, mute and close
+        buttons."""
         size = self.action_icon_size if not self.action_labels else 26.0
         stroke = 1.7 if size < 40 else 1.5
         return icon(name, cx, cy, size, color, stroke)
@@ -499,8 +500,8 @@ class Renderer:
 
     def _close_button(self, rect_: L.Rect) -> str:
         p = self.p
-        return rect(rect_.x, rect_.y, rect_.w, rect_.h, p.cell, 10) + icon(
-            "close", rect_.cx, rect_.cy, 17, p.text_dim
+        return rect(rect_.x, rect_.y, rect_.w, rect_.h, p.cell, 10) + self._button_icon(
+            "close", rect_.cx, rect_.cy, p.text_dim
         )
 
     def _controls(self, model: Model) -> str:
