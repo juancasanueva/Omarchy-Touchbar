@@ -378,6 +378,9 @@ class Strip:
                     self.close(now)
                 else:
                     self.open("controls", now)
+            elif value == "mute":
+                self.audio.toggle_mute()
+                self.dirty = True
             return
         if kind == "drawer_close":
             self.close(now)

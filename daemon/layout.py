@@ -37,14 +37,17 @@ MENU_X = PAD
 WS_X = MENU_X + MENU_W + MENU_GAP
 ACT_X = 412.0
 
-# The right end is a single sun button that opens the controls drawer. It is
-# as wide as a quick action with five workspaces and the mascot on, so it reads
-# as one more cell: mascot + 8 actions + the sun = 10 cells across what is left
-# after the system block.
+# The right end holds two buttons: the sun (opens the controls drawer) and
+# mute. Each is as wide as a quick action with five workspaces and the mascot
+# on, so they read as more cells: mascot + 8 actions on the left, sun + mute
+# on the right, all one width across what is left after the system block.
 _CELL_COUNT = 9
-CTRL_W = (
-    CANVAS_W - PAD - ACT_X - SYS_W - SYS_GAP - ACT_GAP * _CELL_COUNT
-) / (_CELL_COUNT + 1)
+_CTRL_CELLS = 2
+CELL_W = (
+    CANVAS_W - PAD - ACT_X - SYS_W - SYS_GAP
+    - ACT_GAP * (_CELL_COUNT + _CTRL_CELLS - 1)
+) / (_CELL_COUNT + _CTRL_CELLS)
+CTRL_W = _CTRL_CELLS * CELL_W + (_CTRL_CELLS - 1) * ACT_GAP
 CTRL_X = CANVAS_W - PAD - CTRL_W
 SYS_X = CTRL_X - SYS_GAP - SYS_W
 
@@ -134,6 +137,7 @@ class HomeLayout:
     left_rows: tuple[Rect, ...]
     right_rows: tuple[Rect, ...]
     sun: Rect
+    mute: Rect
     claude: Rect | None = None
 
 
@@ -180,7 +184,8 @@ def _build_home(count: int, claude: bool = False) -> HomeLayout:
         Rect(stack_right.x, 40, STACK_W, 18),
     )
 
-    sun = Rect(CTRL_X, act_y, CTRL_W, act_h)
+    sun = Rect(CTRL_X, act_y, CELL_W, act_h)
+    mute = Rect(sun.right + ACT_GAP, act_y, CELL_W, act_h)
 
     return HomeLayout(
         menu=menu,
@@ -192,6 +197,7 @@ def _build_home(count: int, claude: bool = False) -> HomeLayout:
         left_rows=left_rows,
         right_rows=right_rows,
         sun=sun,
+        mute=mute,
         claude=claude_rect,
     )
 
@@ -289,9 +295,11 @@ def hit_home(layout: HomeLayout, x: float, y: float) -> tuple[str, object] | Non
         return ("claude", None)
     if layout.system.contains(x, y):
         return ("system", None)
-    # The whole strip end is the sun button's touch zone, margins included.
+    # The strip end is split between the sun and mute buttons, margins included.
     if x >= CTRL_X - SYS_GAP / 2:
-        return ("control", "sun")
+        if x < layout.mute.x - ACT_GAP / 2:
+            return ("control", "sun")
+        return ("control", "mute")
     return None
 
 

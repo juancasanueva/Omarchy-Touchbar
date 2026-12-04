@@ -377,8 +377,8 @@ class Renderer:
         # System block
         out.append(self._system(model))
 
-        # Sun button: opens the controls drawer
-        out.append(self._sun_button())
+        # Sun (opens the controls drawer) and mute buttons
+        out.append(self._control_buttons(model))
         return "".join(out)
 
     def _system(self, model: Model) -> str:
@@ -472,11 +472,20 @@ class Renderer:
         stroke = 1.7 if size < 40 else 1.5
         return icon(name, cx, cy, size, color, stroke)
 
-    def _sun_button(self) -> str:
+    def _control_buttons(self, model: Model) -> str:
         p = self.p
-        sun = L.HOME.sun
-        return rect(sun.x, sun.y, sun.w, sun.h, p.cell, 10) + self._button_icon(
-            "sun", sun.cx, sun.cy, p.fg
+        sun, mute = L.HOME.sun, L.HOME.mute
+        muted = bool(model.muted)
+        return (
+            rect(sun.x, sun.y, sun.w, sun.h, p.cell, 10)
+            + self._button_icon("sun", sun.cx, sun.cy, p.fg)
+            + rect(mute.x, mute.y, mute.w, mute.h, p.accent if muted else p.cell, 10)
+            + self._button_icon(
+                "mute" if muted else "speaker",
+                mute.cx,
+                mute.cy,
+                p.on_accent if muted else p.fg,
+            )
         )
 
     # -- drawers -------------------------------------------------------------
