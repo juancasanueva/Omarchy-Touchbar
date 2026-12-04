@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "author": "juancasanueva",
   "license": "MIT",
-  "description": "Theme-aware control strip for Intel/T2 MacBook Touch Bars: workspaces, quick actions, live system vitals and macOS-style brightness/volume sliders. Rendered through tiny-dfr.",
+  "description": "Theme-aware control strip for Intel/T2 MacBook Touch Bars: workspaces, quick actions, live system vitals, brightness and volume controls, and a Claude Code mascot that shows what your sessions are doing. Rendered through tiny-dfr.",
   "kinds": ["service"],
   "keepLoaded": true,
   "entryPoints": {

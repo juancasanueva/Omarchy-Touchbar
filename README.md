@@ -375,6 +375,7 @@ internal keyboard (which carries Fn) to the installing user as `OWNER`,
 | `claude/`, `bin/install-claude` | Claude Code hook and status-line tap, and their installer |
 | `udev/90-omarchy-touchbar.rules` | device permissions for the digitizer and internal keyboard |
 | `docs/screenshots/` | the preview images above |
+| `preview.png` | the Omarchy plugin marketplace listing image, built from the screenshots |
 
 ### Design conventions
 
