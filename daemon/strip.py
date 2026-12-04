@@ -247,12 +247,6 @@ class Strip:
         elif kind == "drawer_volume":
             self._slider = ("volume", L.TRACK2, 0.0)
             self._set_volume(float(value), now)
-        elif kind == "control" and value == "brightness":
-            self._slider = ("brightness", self._lay.brightness, 2.0)
-            self._set_brightness(L.clamped_fraction(self._lay.brightness, x, 2), now)
-        elif kind == "control" and value == "volume":
-            self._slider = ("volume", self._lay.volume, 2.0)
-            self._set_volume(L.clamped_fraction(self._lay.volume, x, 2), now)
         elif kind == "window":
             self._slider = ("scroll", L.Rect(0, 0, 0, 0), 0.0)
             self._scroll_origin = x
@@ -379,14 +373,11 @@ class Strip:
             return
         if kind == "control":
             self.last_touch = now
-            if value in ("sun", "expand"):
+            if value == "sun":
                 if self.state == "controls":
                     self.close(now)
                 else:
                     self.open("controls", now)
-            elif value in ("speaker", "mute"):
-                self.audio.toggle_mute()
-                self.dirty = True
             return
         if kind == "drawer_close":
             self.close(now)

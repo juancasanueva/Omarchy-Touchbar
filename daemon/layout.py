@@ -24,7 +24,6 @@ WS_W = 64.0
 WS_GAP = 4.0
 
 ACT_GAP = 6.0
-ACT_W = 984.0
 
 SYS_W = 236.0
 SYS_GAP = 8.0
@@ -34,9 +33,16 @@ STACK_W = (SYS_W - STACK_GAP) / 2
 MENU_X = PAD
 WS_X = MENU_X + MENU_W + MENU_GAP
 ACT_X = 412.0
-SYS_X = ACT_X + ACT_W + SYS_GAP
-CTRL_X = SYS_X + SYS_W + SYS_GAP
-CTRL_W = CANVAS_W - PAD - CTRL_X
+
+# The right end is a single sun button that opens the controls drawer. It is
+# as wide as a quick action with five workspaces, so it reads as one more cell:
+# 8 actions + the sun = 9 cells across what is left after the system block.
+_ACTION_COUNT = 8
+CTRL_W = (
+    CANVAS_W - PAD - ACT_X - SYS_W - SYS_GAP - ACT_GAP * _ACTION_COUNT
+) / (_ACTION_COUNT + 1)
+CTRL_X = CANVAS_W - PAD - CTRL_W
+SYS_X = CTRL_X - SYS_GAP - SYS_W
 
 DRAWER_X = ACT_X
 DRAWER_W = CANVAS_W - PAD - DRAWER_X
@@ -70,13 +76,6 @@ ACTION_LABELS = {
     "backgrounds": "Wallpaper",
 }
 
-# --- control strip -----------------------------------------------------------
-
-CTRL_PAD = 8.0
-CTRL_ICON_W = 24.0
-CTRL_BAR_W = 112.0
-CTRL_MUTE_W = 48.0
-CTRL_CHEV_W = 45.0
 
 # --- Claude cell -------------------------------------------------------------
 
@@ -131,13 +130,7 @@ class HomeLayout:
     stack_right: Rect
     left_rows: tuple[Rect, ...]
     right_rows: tuple[Rect, ...]
-    control: Rect
     sun: Rect
-    brightness: Rect
-    speaker: Rect
-    volume: Rect
-    mute: Rect
-    chevron: Rect
     claude: Rect | None = None
 
 
@@ -183,19 +176,7 @@ def _build_home(count: int, claude: bool = False) -> HomeLayout:
         Rect(stack_right.x, 40, STACK_W, 18),
     )
 
-    control = Rect(CTRL_X, 0, CTRL_W, ROWS_H)
-    cursor = CTRL_X + CTRL_PAD
-    sun = Rect(cursor, 0, CTRL_ICON_W, ROWS_H)
-    cursor = sun.right + 6
-    brightness = Rect(cursor, 0, CTRL_BAR_W, ROWS_H)
-    cursor = brightness.right + 12
-    speaker = Rect(cursor, 0, CTRL_ICON_W, ROWS_H)
-    cursor = speaker.right + 6
-    volume = Rect(cursor, 0, CTRL_BAR_W, ROWS_H)
-    cursor = volume.right + 12
-    mute = Rect(cursor, 0, CTRL_MUTE_W, ROWS_H)
-    cursor = mute.right + 6
-    chevron = Rect(cursor, 0, CTRL_CHEV_W, ROWS_H)
+    sun = Rect(CTRL_X, act_y, CTRL_W, act_h)
 
     return HomeLayout(
         menu=menu,
@@ -206,13 +187,7 @@ def _build_home(count: int, claude: bool = False) -> HomeLayout:
         stack_right=stack_right,
         left_rows=left_rows,
         right_rows=right_rows,
-        control=control,
         sun=sun,
-        brightness=brightness,
-        speaker=speaker,
-        volume=volume,
-        mute=mute,
-        chevron=chevron,
         claude=claude_rect,
     )
 
@@ -310,16 +285,9 @@ def hit_home(layout: HomeLayout, x: float, y: float) -> tuple[str, object] | Non
         return ("claude", None)
     if layout.system.contains(x, y):
         return ("system", None)
-    for name, rect in (
-        ("sun", layout.sun),
-        ("brightness", layout.brightness),
-        ("speaker", layout.speaker),
-        ("volume", layout.volume),
-        ("mute", layout.mute),
-        ("expand", layout.chevron),
-    ):
-        if rect.contains(x, y):
-            return ("control", name)
+    # The whole strip end is the sun button's touch zone, margins included.
+    if x >= CTRL_X - SYS_GAP / 2:
+        return ("control", "sun")
     return None
 
 

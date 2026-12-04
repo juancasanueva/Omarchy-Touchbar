@@ -376,8 +376,8 @@ class Renderer:
         # System block
         out.append(self._system(model))
 
-        # Control strip
-        out.append(self._control_strip(model))
+        # Sun button: opens the controls drawer
+        out.append(self._sun_button())
         return "".join(out)
 
     def _system(self, model: Model) -> str:
@@ -465,33 +465,14 @@ class Renderer:
         )
         return "".join(out)
 
-    def _control_strip(self, model: Model) -> str:
+    def _sun_button(self) -> str:
         p = self.p
-        lay = L.HOME
-        out: list[str] = []
-
-        out.append(icon("sun", lay.sun.cx, lay.sun.cy, 21, p.fg))
-        out.append(self._bar(lay.brightness, model.brightness / 100))
-
-        spk = "mute" if model.muted else "speaker"
-        out.append(icon(spk, lay.speaker.cx, lay.speaker.cy, 21, p.fg))
-        out.append(self._bar(lay.volume, model.volume / 100))
-
-        mute_rect = lay.mute.inset(0, 10)
-        fill = p.accent if model.muted else p.cell
-        out.append(rect(mute_rect.x, mute_rect.y, mute_rect.w, mute_rect.h, fill, 10))
-        out.append(
-            icon(
-                "mute" if model.muted else "speaker",
-                mute_rect.cx,
-                mute_rect.cy,
-                17,
-                p.on_accent if model.muted else p.fg,
-            )
+        sun = L.HOME.sun
+        size = self.action_icon_size if not self.action_labels else 26.0
+        stroke = 1.7 if size < 40 else 1.5
+        return rect(sun.x, sun.y, sun.w, sun.h, p.cell, 10) + icon(
+            "sun", sun.cx, sun.cy, size, p.fg, stroke
         )
-
-        out.append(icon("chevron-up", lay.chevron.cx, lay.chevron.cy, 20, p.text_dim))
-        return "".join(out)
 
     # -- drawers -------------------------------------------------------------
 

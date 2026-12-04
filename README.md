@@ -16,8 +16,8 @@ The whole strip is one SVG rendered by [`tiny-dfr`](https://github.com/WhatAmISu
 and painted on the Touch Bar. It follows the active Omarchy theme, so there is
 nothing to style by hand.
 
-[![Home strip: menu, workspaces, quick actions, system vitals and the control strip](docs/screenshots/home.png)](docs/screenshots/home.png)
-*Home — menu, five workspaces, quick actions, the Claude mascot, system vitals and the control strip.*
+[![Home strip: menu, workspaces, quick actions, system vitals and the sun button](docs/screenshots/home.png)](docs/screenshots/home.png)
+*Home — menu, five workspaces, quick actions, the Claude mascot, system vitals and the sun button for the controls.*
 
 [![Controls drawer with brightness and volume sliders](docs/screenshots/controls.png)](docs/screenshots/controls.png)
 *Controls — brightness and volume side by side, with mute and close.*
@@ -40,7 +40,7 @@ nothing to style by hand.
 
 - **Home strip**: Omarchy menu, five workspace cells, Terminal, Browser, Files,
   Screenshot, Clipboard, Dictation, Theme Switcher, Wallpaper, a compact system
-  block and a control strip.
+  block and a sun button that opens the controls.
 - **Workspaces** light up when occupied and follow Hyprland immediately through
   its event socket.
 - **Window drawer**: tap the active workspace to see every window on it as an
@@ -200,9 +200,9 @@ checkout itself, since the validator refuses the symlinked folder).
 
 | Where | Tap | Drag |
 |---|---|---|
-| Home | menu, workspace, quick action | brightness or volume bar |
+| Home | menu, workspace, quick action | — |
 | Home → system block | open vitals | — |
-| Home → sun or chevron | open controls | — |
+| Home → sun | open controls | — |
 | Controls | mute, close, or a point on a slider | either slider |
 | Windows | focus a window | scroll the row |
 | Vitals | a card (keeps it open) | — |
