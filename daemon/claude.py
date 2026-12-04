@@ -34,6 +34,7 @@ SPINNER_VERBS = (
     "Hustling", "Whirring", "Thinking", "Clauding", "Doodling", "Noodling", "Hatching",
     "Finagling", "Churning", "Shucking", "Puttering", "Tinkering", "Moseying", "Conjuring",
     "Mustering", "Wrangling", "Pondering", "Crunching", "Cogitating", "Marinating", "Simmering",
+    "Juaning",
 )
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_-]+$")
