@@ -1,10 +1,29 @@
 # Touch Bar for Omarchy
 
-![Touch Bar for Omarchy — the Home, Controls, Windows and Vitals strips](preview.png)
-
+[![Home strip: menu, workspaces, Claude mascot, quick actions, system vitals, sun and mute buttons](docs/screenshots/home.png)](docs/screenshots/home.png)
+*Home — menu, five workspaces, the Claude mascot, eight quick actions, system vitals, the sun button for the controls and mute.*
 
 Based on [ewweberlin/Omarchy-Touchbar](https://github.com/ewweberlin/Omarchy-Touchbar)
 by Ewgeni Weber, with a Claude Code mascot and other changes of my own.
+
+### What is different in this fork
+
+- **Claude Code mascot** in the first cell after the workspaces, with a drawer
+  of its own (see [below](#claude-code-mascot)). On by default.
+- **No sliders on the home strip.** The narrow brightness and volume bars are
+  replaced by two big buttons: a sun that opens the controls drawer and a
+  speaker that mutes and unmutes.
+- **Every quick action is back**, Wallpaper included, and all cells are the
+  same width as the sun and mute buttons.
+- **Bigger icons everywhere.** The menu, sun, mute, drawer close and drawer
+  mute icons, and the icons next to the sliders, follow `action_icon_size`
+  like the quick actions. Close and mute in the drawers are full-height cells.
+- **Larger type** in the vitals and Claude drawers.
+- **Clear of the panel edge.** The last ~30 px of the canvas sit under the
+  Touch Bar's edge on real hardware, so the drawers' close button is centred
+  where the home strip's mute icon is, and drawer content stops before it.
+- **More room around the menu**: a 16 px gap between the menu and the
+  workspaces.
 
 
 A theme-aware control strip that turns the Touch Bar of an Intel/T2 MacBook
@@ -16,11 +35,8 @@ The whole strip is one SVG rendered by [`tiny-dfr`](https://github.com/WhatAmISu
 and painted on the Touch Bar. It follows the active Omarchy theme, so there is
 nothing to style by hand.
 
-[![Home strip: menu, workspaces, quick actions, system vitals, the sun and mute buttons](docs/screenshots/home.png)](docs/screenshots/home.png)
-*Home — menu, five workspaces, quick actions, the Claude mascot, system vitals, the sun button for the controls and mute.*
-
 [![Controls drawer with brightness and volume sliders](docs/screenshots/controls.png)](docs/screenshots/controls.png)
-*Controls — brightness and volume side by side, with mute and close.*
+*Controls — brightness and volume side by side, with large mute and close buttons.*
 
 [![Window drawer with app icons and app names](docs/screenshots/windows.png)](docs/screenshots/windows.png)
 *Windows — every window on the active workspace as an app card.*
@@ -38,9 +54,10 @@ nothing to style by hand.
 
 ## Features
 
-- **Home strip**: Omarchy menu, five workspace cells, Terminal, Browser, Files,
-  Screenshot, Clipboard, Dictation, Theme Switcher, Wallpaper, a compact system
-  block, a sun button that opens the controls and a mute button.
+- **Home strip**: Omarchy menu, five workspace cells, the Claude mascot,
+  Terminal, Browser, Files, Screenshot, Clipboard, Dictation, Theme Switcher,
+  Wallpaper, a compact system block, a sun button that opens the controls and
+  a mute button.
 - **Workspaces** light up when occupied and follow Hyprland immediately through
   its event socket.
 - **Window drawer**: tap the active workspace to see every window on it as an
@@ -82,7 +99,7 @@ is doing, ported from [nokzon/touchbar-claude](https://github.com/nokzon/touchba
 - **Tap the mascot or the status text** in the drawer to jump to the terminal
   window running that session (found through the session's process ancestry
   and `hyprctl clients`).
-- The right half shows **model and effort, context used, 5-hour and weekly
+- The right side shows **model and effort, context used, 5-hour and weekly
   plan usage, and project (branch)**. The context limit and plan usage come
   from Claude Code's status line, so they need the status-line tap (below) and
   a Claude subscription, and are only shown for 5 minutes after a reply.
@@ -123,7 +140,7 @@ into the SVG under `/etc/tiny-dfr`, which is world-readable.
 ## Themes
 
 Colours come from the active theme's `colors.toml`, so the strip repaints to
-match whichever Omarchy theme is applied. The home strip in all 25 themes
+match whichever Omarchy theme is applied. The home strip in all 23 themes
 installed here (file names match the slug used by `omarchy-theme-set`):
 
 ![The home strip rendered in every installed Omarchy theme](docs/screenshots/themes.png)
@@ -200,6 +217,7 @@ checkout itself, since the validator refuses the symlinked folder).
 | Where | Tap | Drag |
 |---|---|---|
 | Home | menu, workspace, quick action | — |
+| Home → mascot | open the Claude drawer | — |
 | Home → system block | open vitals | — |
 | Home → sun | open controls | — |
 | Home → speaker | mute / unmute | — |
@@ -255,7 +273,7 @@ Everything is optional. Create `~/.config/omarchy-touchbar/config.json`:
 | `workspace_first` | ID of the leftmost workspace. |
 | `window_icons` | Resolve app icons for the window drawer; app names are drawn either way. |
 | `action_labels` | Text labels under the quick-action icons. Off by default: each icon fills its cell. Set to `true` for small icons with captions. |
-| `action_icon_size` | Icon size in px for the icon-only quick actions (16–50, default 34). The 50 px cells still fit 50, since the glyphs fill about 75% of their box. |
+| `action_icon_size` | Icon size in px (16–50, default 34) for the quick actions and every other button: menu, sun, mute, the drawers' close and mute, and the icons next to the sliders. The 50 px cells still fit 50, since the glyphs fill about 75% of their box. |
 | `busy_seconds` | Sample every second for this long after the last touch. |
 | `sleep_seconds` | Stop sampling after this much idle time until the next touch. |
 | `font_family` | Font stack used inside the SVG. |
@@ -313,6 +331,11 @@ Two tiny-dfr behaviours drive the design:
 
 The daemon coalesces repaints, skips identical frames, suppresses paints while
 Fn is down, and keeps a slow system sampler when idle.
+
+On the panel this was tuned on, the last ~30 px of the canvas sit under the
+Touch Bar's edge. The home strip's mute icon (centred at canvas x ≈ 2009) is
+fully visible, so every drawer centres its close button there
+(`DRAWER_CLOSE` in `daemon/layout.py`) and lays its content out before it.
 
 ### The digitizer is one row
 
