@@ -38,12 +38,13 @@ WS_X = MENU_X + MENU_W + MENU_GAP
 ACT_X = 412.0
 
 # The right end is a single sun button that opens the controls drawer. It is
-# as wide as a quick action with five workspaces, so it reads as one more cell:
-# 8 actions + the sun = 9 cells across what is left after the system block.
-_ACTION_COUNT = 8
+# as wide as a quick action with five workspaces and the mascot on, so it reads
+# as one more cell: mascot + 8 actions + the sun = 10 cells across what is left
+# after the system block.
+_CELL_COUNT = 9
 CTRL_W = (
-    CANVAS_W - PAD - ACT_X - SYS_W - SYS_GAP - ACT_GAP * _ACTION_COUNT
-) / (_ACTION_COUNT + 1)
+    CANVAS_W - PAD - ACT_X - SYS_W - SYS_GAP - ACT_GAP * _CELL_COUNT
+) / (_CELL_COUNT + 1)
 CTRL_X = CANVAS_W - PAD - CTRL_W
 SYS_X = CTRL_X - SYS_GAP - SYS_W
 
@@ -82,9 +83,8 @@ ACTION_LABELS = {
 
 # --- Claude cell -------------------------------------------------------------
 
-# The compact Claude mascot takes the Wallpaper slot at the right end of the
-# quick actions when the feature is on, so every cell keeps its full width.
-CLAUDE_REPLACES = "backgrounds"
+# The compact Claude mascot is the first cell after the workspaces when the
+# feature is on; the quick actions follow it.
 
 
 @dataclass(frozen=True)
@@ -154,12 +154,13 @@ def _build_home(count: int, claude: bool = False) -> HomeLayout:
     act_w = SYS_X - ACT_GAP - act_x
     act_y = 5.0
     act_h = ROWS_H - 2 * act_y
-    cell_w = (act_w - ACT_GAP * (len(ACTION_ORDER) - 1)) / len(ACTION_ORDER)
+    names = (("claude",) if claude else ()) + ACTION_ORDER
+    cell_w = (act_w - ACT_GAP * (len(names) - 1)) / len(names)
     claude_rect = None
     actions = []
-    for i, name in enumerate(ACTION_ORDER):
+    for i, name in enumerate(names):
         x = act_x + i * (cell_w + ACT_GAP)
-        if claude and name == CLAUDE_REPLACES:
+        if name == "claude":
             claude_rect = Rect(x, 0, cell_w, ROWS_H)
         else:
             actions.append((name, Rect(x, act_y, cell_w, act_h)))

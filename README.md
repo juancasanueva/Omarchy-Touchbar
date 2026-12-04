@@ -63,9 +63,8 @@ nothing to style by hand.
 
 A little Claude guy that shows what [Claude Code](https://claude.com/claude-code)
 is doing, ported from [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude)
-(macOS) to this strip. He takes the Wallpaper button's slot at the right end of
-the quick actions (set `"claude": false` to get it back) and has a drawer of
-his own. Run `bin/install-claude` (below) so he can see your sessions:
+(macOS) to this strip. He sits in the first cell after the workspaces (set
+`"claude": false` to hide him) and has a drawer of his own. Run `bin/install-claude` (below) so he can see your sessions:
 
 [![Claude drawer waiting for a permission prompt](docs/screenshots/claude-waiting.png)](docs/screenshots/claude-waiting.png)
 
@@ -259,7 +258,7 @@ Everything is optional. Create `~/.config/omarchy-touchbar/config.json`:
 | `busy_seconds` | Sample every second for this long after the last touch. |
 | `sleep_seconds` | Stop sampling after this much idle time until the next touch. |
 | `font_family` | Font stack used inside the SVG. |
-| `claude` | Show the Claude Code mascot cell and drawer (on by default; `false` brings the Wallpaper button back). |
+| `claude` | Show the Claude Code mascot cell and drawer (on by default). |
 | `claude_auto_open` | Open the Claude drawer when Claude starts working, needs you or finishes. |
 | `claude_idle_loops` | Idle walk loops before the mascot rests (`0` = always still when idle). |
 | `claude_color` | Mascot colour: Claude orange by default, `"accent"` to follow the theme, or any `#rrggbb`. The eyes switch to light on a dark body. |

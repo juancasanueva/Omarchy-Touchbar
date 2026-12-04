@@ -370,7 +370,8 @@ class Renderer:
             out.append(self._claude_cell(model, lay.claude))
 
         # Hairlines between groups
-        for x in (lay.actions[0][1].x - 4, L.SYS_X - 4, L.CTRL_X - 4):
+        first = lay.claude.x if lay.claude is not None else lay.actions[0][1].x
+        for x in (first - 4, L.SYS_X - 4, L.CTRL_X - 4):
             out.append(rect(x, 14, 1, 32, p.hairline))
 
         # System block
