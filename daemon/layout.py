@@ -4,8 +4,10 @@ This module is the only place that knows pixel positions. The renderer draws
 from these rects and the daemon hit-tests against the same rects, so a visual
 and its touch zone cannot drift apart.
 
-Canvas space is 2079x60, anchored at panel x = 91 (tiny-dfr's forced esc cell
-plus its 16px gap).
+Canvas space is CANVAS_W x 60 (see config.py): 2079 px anchored at panel x = 91
+on a 2170 px panel (after tiny-dfr's forced esc cell and its 16px gap), or the
+whole 2008 px panel on machines with a physical Esc key. Everything right of
+the workspaces stretches with the canvas width.
 """
 
 from __future__ import annotations

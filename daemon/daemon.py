@@ -140,7 +140,7 @@ class Daemon:
         self.hypr.start()
         self.input.rescan()
         print(
-            f"touchbar: started, canvas {config.CANVAS_W}x{config.CANVAS_H} "
+            f"touchbar: started, panel {config.PANEL_W} px, canvas {config.CANVAS_W}x{config.CANVAS_H} "
             f"at panel x={config.CANVAS_X0}",
             flush=True,
         )

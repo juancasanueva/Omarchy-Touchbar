@@ -297,7 +297,9 @@ omarchy restart shell
 This panel's digitizer is a single row: it reports x only, so y is pinned to the
 middle of the canvas. If taps land mirrored or offset horizontally, the axis is
 oriented differently from the default. The defaults assume panel x grows to the
-right and canvas x maps `raw / max * 2170 - 91`. Try, one change at a time:
+right and canvas x maps `raw / max * panel_width - canvas_x` (`2170 - 91` on a
+2170 px panel, `2008 - 0` on a 2008 px one; see [How it works](#how-it-works)).
+Try, one change at a time:
 
 ```json
 {"invert_x": true}
@@ -306,8 +308,9 @@ right and canvas x maps `raw / max * 2170 - 91`. Try, one change at a time:
 
 If taps are right on one end of the strip but drift further off towards the
 other, the digitizer does not span the whole panel. `x_scale` stretches the raw
-range before the offset is applied (canvas x = `raw / max * 2170 * x_scale - 91 + x_offset`).
-A MacBookPro16,2 needed `{"x_scale": 0.9074, "x_offset": 113.6}`.
+range before the offset is applied
+(canvas x = `raw / max * panel_width * x_scale - canvas_x + x_offset`).
+A MacBookPro16,2 needed `{"x_scale": 0.9806, "x_offset": -13.4}`.
 
 The offset is in canvas pixels after inversion, so `x_offset: 40` moves every
 touch 40 px to the right. `invert_y`, `swap_xy` and `y_offset` only matter on a
@@ -315,10 +318,20 @@ digitizer that reports a real y axis.
 
 ## How it works
 
-`tiny-dfr` force-inserts an `esc` cell at index 0 of both layers. With
-`Stretch = 23` and a 2170×60 panel, the single stretched button starts at panel
-x = 91 and is 2079 px wide. The plugin renders into that **2079×60 canvas** and
-sets `IconWidth = 2079`, `IconHeight = 60` so the SVG fills the button.
+Touch Bar panels are either 2170×60 or 2008×60 (the MacBookPro16,x models with
+a physical Esc key). The daemon reads the width from the `appletbdrm` connector
+in `/sys/class/drm` at startup and falls back to 2170.
+
+On a 2170 px panel `tiny-dfr` force-inserts an `esc` cell at index 0 of both
+layers. With `Stretch = 23` the single stretched button starts at panel x = 91
+and is 2079 px wide, so the plugin renders into a **2079×60 canvas**. On a
+2008 px panel tiny-dfr adds no `esc`, the button spans the whole panel, and the
+canvas is **2008×60**. Either way `IconWidth`/`IconHeight` match the canvas:
+tiny-dfr draws the SVG at exactly that size, centred and unscaled, so a canvas
+wider than the button would be cut off at both ends.
+
+Set `OMARCHY_TOUCHBAR_PANEL_WIDTH` (for example `2008`) to render for another
+panel, such as with the preview tool.
 
 Two tiny-dfr behaviours drive the design:
 
