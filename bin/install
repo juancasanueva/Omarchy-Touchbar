@@ -98,11 +98,29 @@ is_ours() {
 install_tiny_dfr_config() {
   local config_tmp status=0 backup nobody_gid
 
+  # Order matters: tiny-dfr reloads on every change to config.toml and stops
+  # for good (crash screen until restarted) if an icon it names is missing. So
+  # the frame exists before the config names it, and the old frame is removed
+  # only after the config stops naming it.
+
   # Versions before 1.1 gave the desktop user ownership of /etc/tiny-dfr so the
   # daemon could rewrite config.toml. Take it back before touching anything in
   # it, so nothing in there can be swapped for a symlink while we work.
   as_root install -d -m 0755 -o root -g root "$TINY_DFR_DIR"
-  as_root rm -f -- "$LEGACY_SVG"
+
+  # Frames go to a directory of their own: owned by you, group nobody (tiny-dfr
+  # reads icons as nobody after dropping privileges), setgid so new frames
+  # inherit that group, and closed to every other account.
+  nobody_gid=$(id -g nobody 2>/dev/null) || die "the nobody account is missing"
+  if [[ -L $FRAME_DIR ]] || [[ -e $FRAME_DIR && ! -d $FRAME_DIR ]]; then
+    as_root rm -f -- "$FRAME_DIR"
+  fi
+  as_root install -d -m 2750 -o "$(id -un)" -g "$nobody_gid" "$FRAME_DIR"
+  # A blank frame until the daemon paints, written as you (the directory is yours).
+  if ((DRY_RUN == 0)) && [[ ! -f $FRAME_DIR/frame.svg ]]; then
+    (umask 027 && printf '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>\n' \
+      >"$FRAME_DIR/frame.svg")
+  fi
 
   # Keep the existing config, whatever it is, so bin/uninstall can restore it.
   if [[ -e $TINY_DFR_CONFIG || -L $TINY_DFR_CONFIG ]] && ! is_ours "$TINY_DFR_CONFIG"; then
@@ -130,14 +148,21 @@ install_tiny_dfr_config() {
   as_root install -m 0644 -o root -g root "$config_tmp" "$TINY_DFR_CONFIG"
   rm -f "$config_tmp"
 
-  # Frames go to a directory of their own: owned by you, group nobody (tiny-dfr
-  # reads icons as nobody after dropping privileges), setgid so new frames
-  # inherit that group, and closed to every other account.
-  nobody_gid=$(id -g nobody 2>/dev/null) || die "the nobody account is missing"
-  if [[ -L $FRAME_DIR ]] || [[ -e $FRAME_DIR && ! -d $FRAME_DIR ]]; then
-    as_root rm -f -- "$FRAME_DIR"
-  fi
-  as_root install -d -m 2750 -o "$(id -un)" -g "$nobody_gid" "$FRAME_DIR"
+  as_root rm -f -- "$LEGACY_SVG"
+}
+
+# Versions before 1.1 also gave you the internal keyboard. Removing that rule
+# does not reset nodes that already exist (a "change" trigger keeps the owner),
+# so hand them back to root. chown -h never follows a link.
+reset_keyboard_owner() {
+  local node name
+  for node in /dev/input/event*; do
+    [[ -c $node && -O $node ]] || continue
+    name=$(cat "/sys/class/input/${node##*/}/device/name" 2>/dev/null) || continue
+    if [[ $name == "Apple Inc. Apple Internal Keyboard / Trackpad" ]]; then
+      as_root chown -h root:input -- "$node"
+    fi
+  done
 }
 
 # ---------------------------------------------------------------- preflight --
@@ -380,6 +405,7 @@ if ((SYSTEM)); then
   as_root udevadm trigger --subsystem-match=input
   rm -f "$tmp_rule"
   trap - EXIT
+  reset_keyboard_owner
 
   if [[ -L $TINY_DFR_DIR ]]; then
     warn "$TINY_DFR_DIR is a symlink; leaving tiny-dfr's configuration alone"
@@ -394,6 +420,9 @@ if ((SYSTEM)); then
     # re-enumerated yet ("a dependency job failed"), which is normal before the
     # first reboot after installing tiny-dfr. Enable it, then try to start it.
     as_root systemctl enable tiny-dfr.service || warn "could not enable tiny-dfr.service"
+    # try-restart: a running tiny-dfr that hit a missing icon shows a crash
+    # screen until it is restarted, and a restart also loads the new config.
+    as_root systemctl try-restart tiny-dfr.service || true
     as_root systemctl start tiny-dfr.service ||
       warn "tiny-dfr.service cannot start yet; the Touch Bar device appears after a reboot"
   fi

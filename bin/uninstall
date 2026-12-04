@@ -178,6 +178,17 @@ if ((SYSTEM)) && [[ -e $UDEV_RULE ]]; then
   as_root rm -f "$UDEV_RULE"
   as_root udevadm control --reload-rules
   as_root udevadm trigger --subsystem-match=input
+  # A "change" trigger keeps the owner the rule set; hand the nodes back to
+  # root. chown -h never follows a link.
+  for node in /dev/input/event*; do
+    [[ -c $node && -O $node ]] || continue
+    name=$(cat "/sys/class/input/${node##*/}/device/name" 2>/dev/null) || continue
+    case $name in
+      "Apple Inc. Touch Bar Display Touchpad" | "Apple Inc. Apple Internal Keyboard / Trackpad")
+        as_root chown -h root:input -- "$node"
+        ;;
+    esac
+  done
 fi
 
 if ((SYSTEM)) && [[ -L $TINY_DFR_DIR ]]; then
@@ -187,25 +198,9 @@ elif ((SYSTEM)) && [[ -d $TINY_DFR_DIR ]]; then
   # it back first, so nothing below can be swapped for a symlink. No root step
   # here follows a link: rm, mv and rmdir act on the entry itself.
   as_root install -d -m 0755 -o root -g root "$TINY_DFR_DIR"
-  as_root rm -f -- "$LEGACY_SVG"
 
-  if [[ -L $FRAME_DIR ]]; then
-    as_root rm -f -- "$FRAME_DIR"
-  elif [[ -d $FRAME_DIR ]]; then
-    # The directory is yours: empty it as you, then root removes the empty
-    # directory. A still-running daemon may write one more frame, so retry.
-    removed=0
-    for _ in 1 2 3; do
-      run find "$FRAME_DIR" -mindepth 1 -delete || true
-      if as_root rmdir -- "$FRAME_DIR" 2>/dev/null; then
-        removed=1
-        break
-      fi
-      sleep 0.5
-    done
-    ((removed)) || warn "could not remove $FRAME_DIR; restart the shell and re-run bin/uninstall"
-  fi
-
+  # The config goes first: tiny-dfr stops for good (crash screen) if it
+  # reloads a config naming a frame that is already gone.
   # Only touch a config this plugin generated, and put back the one it replaced.
   # Without either, tiny-dfr falls back to the package's base config.
   if [[ -f $TINY_DFR_CONFIG && ! -L $TINY_DFR_CONFIG ]] &&
@@ -215,6 +210,28 @@ elif ((SYSTEM)) && [[ -d $TINY_DFR_DIR ]]; then
       as_root mv -fT -- "$TINY_DFR_BACKUP" "$TINY_DFR_CONFIG"
     else
       as_root rm -f -- "$TINY_DFR_CONFIG"
+    fi
+  fi
+
+  if ((DRY_RUN == 0)) && grep -qsF "omarchy-touchbar" "$TINY_DFR_CONFIG"; then
+    warn "$TINY_DFR_CONFIG still names the Touch Bar frame; leaving the frame in place"
+  else
+    as_root rm -f -- "$LEGACY_SVG"
+    if [[ -L $FRAME_DIR ]]; then
+      as_root rm -f -- "$FRAME_DIR"
+    elif [[ -d $FRAME_DIR ]]; then
+      # The directory is yours: empty it as you, then root removes the empty
+      # directory. A still-running daemon may write one more frame, so retry.
+      removed=0
+      for _ in 1 2 3; do
+        run find "$FRAME_DIR" -mindepth 1 -delete || true
+        if as_root rmdir -- "$FRAME_DIR" 2>/dev/null; then
+          removed=1
+          break
+        fi
+        sleep 0.5
+      done
+      ((removed)) || warn "could not remove $FRAME_DIR; restart the shell and re-run bin/uninstall"
     fi
   fi
 fi
