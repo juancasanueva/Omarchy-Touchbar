@@ -332,7 +332,8 @@ tiny-dfr draws the SVG at exactly that size, centred and unscaled, so a canvas
 wider than the button would be cut off at both ends.
 
 Set `OMARCHY_TOUCHBAR_PANEL_WIDTH` (for example `2008`) to render for another
-panel, such as with the preview tool.
+panel, such as with the preview tool. It must be a whole number from 1000 to
+4000; anything else is logged and ignored, and detection is used instead.
 
 ### Tests
 

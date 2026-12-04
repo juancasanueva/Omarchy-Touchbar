@@ -10,6 +10,8 @@ the plugin whenever a __pycache__ directory appears in it.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -196,10 +198,33 @@ class PanelWidthSourceTest(unittest.TestCase):
         with mock.patch.object(config, "detect_panel_width", return_value=2008):
             self.assertEqual(config._panel_width(), (2170, "env"))
 
-    def test_non_numeric_env_override_falls_back_to_detection(self) -> None:
-        os.environ[config.PANEL_W_ENV] = "wide"
-        with mock.patch.object(config, "detect_panel_width", return_value=2008):
-            self.assertEqual(config._panel_width(), (2008, "drm"))
+    def _panel_width_with_stderr(self, override: str) -> tuple[tuple[int, str], str]:
+        os.environ[config.PANEL_W_ENV] = override
+        err = io.StringIO()
+        with mock.patch.object(config, "detect_panel_width", return_value=2008), \
+                contextlib.redirect_stderr(err):
+            result = config._panel_width()
+        return result, err.getvalue()
+
+    def test_valid_env_override_is_silent(self) -> None:
+        for override in ("2170", " 2008 ", "1000", "4000"):
+            with self.subTest(override=override):
+                result, err = self._panel_width_with_stderr(override)
+                self.assertEqual(result, (int(override), "env"))
+                self.assertEqual(err, "")
+
+    def test_invalid_env_override_warns_and_falls_back_to_detection(self) -> None:
+        for override in ("wide", "2008.5", "0", "-2008", "999", "4001"):
+            with self.subTest(override=override):
+                result, err = self._panel_width_with_stderr(override)
+                self.assertEqual(result, (2008, "drm"))
+                self.assertIn(f"ignoring {config.PANEL_W_ENV}={override!r}", err)
+                self.assertIn("between 1000 and 4000", err)
+
+    def test_empty_env_override_is_ignored_silently(self) -> None:
+        result, err = self._panel_width_with_stderr("  ")
+        self.assertEqual(result, (2008, "drm"))
+        self.assertEqual(err, "")
 
 
 class ImportedGeometryTest(unittest.TestCase):
@@ -220,6 +245,24 @@ class ImportedGeometryTest(unittest.TestCase):
             (2008, "env", 2008, 0),
         )
         self.assertIn("IconWidth = 2008, IconHeight = 60", g["config_text"])
+
+    def test_invalid_override_is_logged_and_not_used(self) -> None:
+        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        env[config.PANEL_W_ENV] = "-5"
+        code = (
+            "import sys\n"
+            f"sys.path.insert(0, {str(REPO)!r})\n"
+            "from daemon import config\n"
+            "print(config.PANEL_W_SOURCE, config.CANVAS_W)\n"
+        )
+        out = subprocess.run(
+            [sys.executable, "-B", "-c", code],
+            env=env, check=True, capture_output=True, text=True,
+        )
+        source, canvas_w = out.stdout.split()
+        self.assertNotEqual(source, "env")
+        self.assertGreater(int(canvas_w), 0)
+        self.assertIn(f"ignoring {config.PANEL_W_ENV}='-5'", out.stderr)
 
     def test_layout_fills_the_canvas_exactly(self) -> None:
         for panel_w in ("2170", "2008"):

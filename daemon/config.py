@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import sys
 from pathlib import Path
 
 APP_ID = "juancasanueva.touchbar"
@@ -32,6 +33,10 @@ _TINY_DFR_SPACING = 16
 _TINY_DFR_ESC_MIN_W = 2170
 # Set to a panel width to render for another machine (preview, testing).
 PANEL_W_ENV = "OMARCHY_TOUCHBAR_PANEL_WIDTH"
+# Real panels are 2008 or 2170 px; well below ~760 px the layout's cells would
+# have negative widths. Overrides outside this range are ignored.
+PANEL_W_MIN = 1000
+PANEL_W_MAX = 4000
 _DRM_DIR = Path("/sys/class/drm")
 
 
@@ -82,9 +87,17 @@ def _panel_width() -> tuple[int, str]:
     override = os.environ.get(PANEL_W_ENV, "").strip()
     if override:
         try:
-            return int(override), "env"
+            width = int(override)
         except ValueError:
-            pass
+            width = None
+        if width is not None and PANEL_W_MIN <= width <= PANEL_W_MAX:
+            return width, "env"
+        print(
+            f"touchbar: ignoring {PANEL_W_ENV}={override!r}: expected a whole "
+            f"number of pixels between {PANEL_W_MIN} and {PANEL_W_MAX}",
+            file=sys.stderr,
+            flush=True,
+        )
     detected = detect_panel_width()
     if detected:
         return detected, "drm"
