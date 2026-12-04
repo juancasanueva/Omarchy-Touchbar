@@ -215,44 +215,54 @@ def home(count: int | None = None, claude: bool = False) -> HomeLayout:
 
 # --- drawers -----------------------------------------------------------------
 
-CONTROL_ICON = 24.0
-CONTROL_TRACK_W = 600.0
 CONTROL_TRACK_H = 22.0
 CONTROL_TRACK_Y = (CANVAS_H - CONTROL_TRACK_H) / 2
-# Every drawer ends in a full-height close cell, like the home strip's buttons,
-# running from x = 2023 to the strip's right padding. The controls drawer puts
-# a matching mute cell just left of it.
-DRAWER_CLOSE = Rect(2023.0, 5, CANVAS_W - PAD - 2023.0, CANVAS_H - 10)
+
+# Every drawer ends in a full-height close cell, like the home strip's buttons.
+# The last ~30 px of the canvas sit under the panel's edge on real hardware, so
+# the cell is centred where the home strip's mute icon is (which is visible),
+# and drawer content stops DRAWER_END short of it. The controls drawer puts a
+# matching mute cell just left of the close cell.
+DRAWER_BTN_W = 56.0
+_HOME_MUTE_CX = CTRL_X + CELL_W + ACT_GAP + CELL_W / 2
+DRAWER_CLOSE = Rect(_HOME_MUTE_CX - DRAWER_BTN_W / 2, 5, DRAWER_BTN_W, CANVAS_H - 10)
+DRAWER_END = DRAWER_CLOSE.x - 8
 CONTROL_CLOSE = DRAWER_CLOSE
-CONTROL_MUTE = Rect(DRAWER_CLOSE.x - 8 - DRAWER_CLOSE.w, 5, DRAWER_CLOSE.w, CANVAS_H - 10)
+CONTROL_MUTE = Rect(DRAWER_END - DRAWER_BTN_W, 5, DRAWER_BTN_W, CANVAS_H - 10)
 
 # Brightness and volume sit side by side, not stacked: the digitizer reports
 # only X (see input.py), so two rows would be indistinguishable to a finger.
 # Each column starts at its icon (the 0 % end, like the macOS slider) and ends
 # where the next control begins, so the whole half is a forgiving drag zone.
+# Each column: a large icon, the track, then the right-aligned percentage.
 CONTROL_DIVIDER_X = 1178.0
-CONTROL_ICON1_CX = 438.0
-CONTROL_ICON2_CX = 1206.0
-CONTROL_VALUE1_X = 1140.0
-CONTROL_VALUE2_X = 1912.0
-TRACK1 = Rect(464.0, CONTROL_TRACK_Y, CONTROL_TRACK_W, CONTROL_TRACK_H)
-TRACK2 = Rect(1232.0, CONTROL_TRACK_Y, CONTROL_TRACK_W, CONTROL_TRACK_H)
+_ICON_PAD = 34.0  # column start to icon centre, and icon centre to track
+_VALUE_GAP = 76.0  # track end to the percentage's right edge
+CONTROL_ICON1_CX = DRAWER_X + _ICON_PAD
+CONTROL_ICON2_CX = CONTROL_DIVIDER_X + _ICON_PAD
+CONTROL_VALUE2_X = CONTROL_MUTE.x - 20
+CONTROL_TRACK_W = CONTROL_VALUE2_X - _VALUE_GAP - (CONTROL_ICON2_CX + _ICON_PAD)
+TRACK1 = Rect(CONTROL_ICON1_CX + _ICON_PAD, CONTROL_TRACK_Y, CONTROL_TRACK_W, CONTROL_TRACK_H)
+TRACK2 = Rect(CONTROL_ICON2_CX + _ICON_PAD, CONTROL_TRACK_Y, CONTROL_TRACK_W, CONTROL_TRACK_H)
+CONTROL_VALUE1_X = TRACK1.right + _VALUE_GAP
 CONTROL_ZONE1 = Rect(DRAWER_X, 0, CONTROL_DIVIDER_X - DRAWER_X, CANVAS_H)
 CONTROL_ZONE2 = Rect(CONTROL_DIVIDER_X, 0, CONTROL_MUTE.x - CONTROL_DIVIDER_X, CANVAS_H)
 
-WINDOW_CARD_W = 168.0
 WINDOW_CARD_H = 48.0
 WINDOW_CARD_Y = 6.0
 WINDOW_CARD_X = 420.0
 WINDOW_CARD_GAP = 8.0
 WINDOW_CLOSE = DRAWER_CLOSE
 WINDOW_VISIBLE = 9
+WINDOW_CARD_W = float(int(
+    (DRAWER_END - WINDOW_CARD_X + WINDOW_CARD_GAP) / WINDOW_VISIBLE - WINDOW_CARD_GAP
+))
 
 VITALS_Y = 2.0
 VITALS_H = 56.0
 VITALS_X = 424.0
-VITALS_W = 258.5
 VITALS_GAP = 8.0
+VITALS_W = float(int((DRAWER_END - VITALS_X + VITALS_GAP) / 6 - VITALS_GAP))
 VITALS_CLOSE = DRAWER_CLOSE
 
 

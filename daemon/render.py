@@ -513,7 +513,7 @@ class Renderer:
             (L.CONTROL_ICON1_CX, L.TRACK1, L.CONTROL_VALUE1_X, model.brightness, "sun"),
             (L.CONTROL_ICON2_CX, L.TRACK2, L.CONTROL_VALUE2_X, model.volume, "speaker"),
         ):
-            out.append(icon(glyph, icon_cx, mid, 22, p.fg))
+            out.append(self._button_icon(glyph, icon_cx, mid, p.fg))
             out.append(self._big_track(track, value / 100))
             out.append(
                 text(
