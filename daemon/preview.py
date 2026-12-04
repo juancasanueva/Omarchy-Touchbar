@@ -181,7 +181,7 @@ def make_renderer(palette: Palette, settings: dict) -> Renderer:
 
 
 def render_themes(out: Path, scale: float, settings: dict) -> int:
-    home = models(IconResolver(), bool(settings.get("claude", False)))["home"]
+    home = models(IconResolver(), bool(settings.get("claude", True)))["home"]
     out.mkdir(parents=True, exist_ok=True)
     palettes = theme_palettes()
     if not palettes:
@@ -236,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     renderer = make_renderer(palette, settings)
     icons = IconResolver()
 
-    for name, model in models(icons, bool(settings.get("claude", False))).items():
+    for name, model in models(icons, bool(settings.get("claude", True))).items():
         svg = renderer.render(model)
         svg_path = out / f"{name}.svg"
         svg_path.write_text(svg, encoding="utf-8")

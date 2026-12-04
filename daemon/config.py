@@ -93,8 +93,8 @@ DEFAULT_SETTINGS: dict = {
     # before dropping to a slow poll (and then stopping entirely).
     "busy_seconds": 30,
     "sleep_seconds": 300,
-    # Claude Code mascot (see claude.py and bin/install-claude). Opt-in.
-    "claude": False,
+    # Claude Code mascot (see claude.py and bin/install-claude).
+    "claude": True,
     # Open the Claude drawer by itself when Claude starts working, needs you,
     # or finishes. It closes again once Claude is back to idle.
     "claude_auto_open": True,
