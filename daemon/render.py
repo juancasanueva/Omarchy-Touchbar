@@ -533,11 +533,10 @@ class Renderer:
         fill = p.accent if model.muted else p.cell
         out.append(rect(mute_rect.x, mute_rect.y, mute_rect.w, mute_rect.h, fill, 10))
         out.append(
-            icon(
+            self._button_icon(
                 "mute" if model.muted else "speaker",
                 mute_rect.cx,
                 mute_rect.cy,
-                17,
                 p.on_accent if model.muted else p.fg,
             )
         )
