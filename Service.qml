@@ -9,7 +9,7 @@ Item {
   id: root
 
   // Qt.resolvedUrl(".") is the plugin directory while this file is loaded from
-  // ~/.config/omarchy/plugins/ewweberlin.touchbar/.
+  // ~/.config/omarchy/plugins/juancasanueva.touchbar/.
   readonly property string pluginDir: decodeURIComponent(
     String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "").replace(/\/+$/, ""))
   readonly property string entryPoint: root.pluginDir + "/daemon/__main__.py"

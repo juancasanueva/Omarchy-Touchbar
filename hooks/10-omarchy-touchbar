@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Omarchy theme-set hook for ewweberlin.touchbar: ask the Touch Bar daemon to
+# Omarchy theme-set hook for juancasanueva.touchbar: ask the Touch Bar daemon to
 # repaint immediately.
 #
 # The daemon already notices a swapped colors.toml by stat()ing it, but this

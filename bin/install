@@ -14,7 +14,9 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")/.."
 
 REPO=$(pwd -P)
-PLUGIN_ID="ewweberlin.touchbar"
+PLUGIN_ID="juancasanueva.touchbar"
+# The plugin this one was forked from; its theme hook is replaced, not skipped.
+LEGACY_ID="ewweberlin.touchbar"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 PLUGINS_DIR="${OMARCHY_PLUGINS_DIR:-$CONFIG_HOME/omarchy/plugins}"
 PLUGIN_DIR="$PLUGINS_DIR/$PLUGIN_ID"
@@ -186,7 +188,7 @@ if [[ -L $HOOK_DST ]]; then
     warn "$HOOK_DST points somewhere else; leaving it alone"
     HOOK_OWNED=0
   fi
-elif [[ -e $HOOK_DST ]] && ! grep -qF 'ewweberlin.touchbar' "$HOOK_DST"; then
+elif [[ -e $HOOK_DST ]] && ! grep -qF -e "$PLUGIN_ID" -e "$LEGACY_ID" "$HOOK_DST"; then
   warn "$HOOK_DST exists and is not ours; leaving it alone"
   HOOK_OWNED=0
 fi

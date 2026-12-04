@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "ewweberlin.touchbar",
+  "id": "juancasanueva.touchbar",
   "name": "Touch Bar",
   "version": "0.1.4",
-  "author": "ewweberlin",
+  "author": "juancasanueva",
   "license": "MIT",
   "description": "Theme-aware control strip for Intel/T2 MacBook Touch Bars: workspaces, quick actions, live system vitals and macOS-style brightness/volume sliders. Rendered through tiny-dfr.",
   "kinds": ["service"],

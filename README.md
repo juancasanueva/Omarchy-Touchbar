@@ -3,7 +3,8 @@
 ![Touch Bar for Omarchy — the Home, Controls, Windows and Vitals strips](preview.png)
 
 
-☕ **If you like this project, buy me a coffee** → [paypal.me](https://paypal.me/EwgeniWeber)
+Based on [ewweberlin/Omarchy-Touchbar](https://github.com/ewweberlin/Omarchy-Touchbar)
+by Ewgeni Weber, with a Claude Code mascot and other changes of my own.
 
 
 A theme-aware control strip that turns the Touch Bar of an Intel/T2 MacBook
@@ -147,8 +148,8 @@ SVG frames plus tiny-dfr's config. There is no bar widget.
 
 ```sh
 sudo pacman -S tiny-dfr
-omarchy plugin add https://github.com/ewweberlin/Omarchy-Touchbar.git --enable
-cd ~/.config/omarchy/plugins/ewweberlin.touchbar
+omarchy plugin add https://github.com/juancasanueva/Omarchy-Touchbar.git --enable
+cd ~/.config/omarchy/plugins/juancasanueva.touchbar
 bin/install
 ```
 
@@ -172,7 +173,7 @@ journalctl --user -u omarchy-shell -f | grep -i touchbar
 ```sh
 sudo pacman -S tiny-dfr
 
-git clone https://github.com/ewweberlin/Omarchy-Touchbar.git
+git clone https://github.com/juancasanueva/Omarchy-Touchbar.git
 cd Omarchy-Touchbar
 bin/install
 ```
@@ -180,7 +181,7 @@ bin/install
 `bin/install` is idempotent. It:
 
 1. copies the manifest, `Service.qml` and `daemon/` into
-   `~/.config/omarchy/plugins/ewweberlin.touchbar` (a copy rather than a
+   `~/.config/omarchy/plugins/juancasanueva.touchbar` (a copy rather than a
    symlink, because `omarchy plugin validate` rejects symlinked plugin folders)
 2. enables the plugin in `~/.config/omarchy/shell.json` (via the official
    `omarchy plugin enable` command when the shell is running)
@@ -386,7 +387,7 @@ Run the daemon in the foreground to see every touch coordinate and where it
 lands:
 
 ```sh
-omarchy plugin disable ewweberlin.touchbar
+omarchy plugin disable juancasanueva.touchbar
 python3 -B -m daemon --verbose   # from the checkout
 ```
 
@@ -421,9 +422,14 @@ This removes the plugin copy (or symlink), the shell entry, the theme hook, the
 udev rule, the generated SVG and a generated `config.toml`. It deliberately
 leaves the `tiny-dfr` package, `/usr/share/tiny-dfr`, your settings file and a
 git-managed plugin directory (remove that with
-`omarchy plugin remove ewweberlin.touchbar`).
+`omarchy plugin remove juancasanueva.touchbar`).
 
 ## Credits
+
+This plugin is a fork of **[ewweberlin/Omarchy-Touchbar](https://github.com/ewweberlin/Omarchy-Touchbar)**
+by Ewgeni Weber (MIT), which did all the groundwork described below. The
+Claude Code mascot is ported from **[nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude)**
+(MIT).
 
 The macOS-style slider and Touch Bar control
 strip were adapted from **[niraj-envision/touch-bar](https://github.com/niraj-envision/touch-bar)**
@@ -435,5 +441,6 @@ The rendering path relies on **tiny-dfr** by the arch-mact2 project.
 
 ## License
 
-MIT. Copyright © 2026 Ewgeni Weber. Third-party notices are in
+MIT. Copyright © 2026 Ewgeni Weber, and © 2026 Juan Casanueva for the changes
+in this fork. Third-party notices are in
 [`LICENSE`](LICENSE).
