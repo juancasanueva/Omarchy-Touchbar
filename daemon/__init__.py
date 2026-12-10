@@ -1,3 +1,3 @@
 """Omarchy Touch Bar plugin runtime (Python stdlib only)."""
 
-__version__ = "1.1.1"
+__version__ = "1.1.2"

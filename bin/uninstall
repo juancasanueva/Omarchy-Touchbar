@@ -211,7 +211,14 @@ elif ((SYSTEM)) && [[ -d $TINY_DFR_DIR ]]; then
     else
       as_root rm -f -- "$TINY_DFR_CONFIG"
     fi
+  elif [[ ! -e $TINY_DFR_CONFIG && ! -L $TINY_DFR_CONFIG ]] &&
+    [[ -e $TINY_DFR_BACKUP || -L $TINY_DFR_BACKUP ]]; then
+    # Versions 1.1.0 and 1.1.1 moved the config aside before writing the new
+    # one; if that write failed, only the backup is left. Put it back.
+    say "restoring your previous tiny-dfr config"
+    as_root mv -T -- "$TINY_DFR_BACKUP" "$TINY_DFR_CONFIG"
   fi
+  as_root rm -f -- "$TINY_DFR_DIR/.config.toml.omarchy-touchbar.new"
 
   if ((DRY_RUN == 0)) && grep -qsF "omarchy-touchbar" "$TINY_DFR_CONFIG"; then
     warn "$TINY_DFR_CONFIG still names the Touch Bar frame; leaving the frame in place"

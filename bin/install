@@ -28,6 +28,8 @@ TINY_DFR_BASE=/usr/share/tiny-dfr/config.toml
 TINY_DFR_CONFIG="$TINY_DFR_DIR/config.toml"
 # Whatever config.toml was there before us; bin/uninstall puts it back.
 TINY_DFR_BACKUP="$TINY_DFR_DIR/config.toml.before-omarchy-touchbar"
+# Where the new config is written before it is renamed over config.toml.
+TINY_DFR_STAGED="$TINY_DFR_DIR/.config.toml.omarchy-touchbar.new"
 # The only directory the daemon writes to outside your home (see config.py).
 FRAME_DIR="$TINY_DFR_DIR/omarchy-touchbar"
 # Frames from versions that wrote straight into /etc/tiny-dfr.
@@ -122,20 +124,9 @@ install_tiny_dfr_config() {
       >"$FRAME_DIR/frame.svg")
   fi
 
-  # Keep the existing config, whatever it is, so bin/uninstall can restore it.
-  if [[ -e $TINY_DFR_CONFIG || -L $TINY_DFR_CONFIG ]] && ! is_ours "$TINY_DFR_CONFIG"; then
-    backup=$TINY_DFR_BACKUP
-    if [[ -e $backup || -L $backup ]]; then
-      backup="$TINY_DFR_BACKUP.$(date +%Y%m%d%H%M%S)"
-    fi
-    say "keeping your tiny-dfr config as $backup"
-    as_root mv -T -- "$TINY_DFR_CONFIG" "$backup"
-    as_root chown -h root:root -- "$backup"
-  elif [[ -L $TINY_DFR_CONFIG ]]; then
-    as_root rm -f -- "$TINY_DFR_CONFIG"
-  fi
-
   # The config only depends on the panel width, so it is written once, here.
+  # Generate it before touching anything: if this fails, the existing config is
+  # still in place, untouched.
   config_tmp=$(mktemp)
   python3 -B -m daemon.config tiny-dfr-config >"$config_tmp" || status=$?
   if ((status == 3)); then
@@ -145,8 +136,35 @@ install_tiny_dfr_config() {
     rm -f "$config_tmp"
     die "could not generate the tiny-dfr config"
   fi
-  as_root install -m 0644 -o root -g root "$config_tmp" "$TINY_DFR_CONFIG"
+  # Stage it next to config.toml (same filesystem, root-owned directory) so the
+  # switch below is a single rename.
+  as_root rm -f -- "$TINY_DFR_STAGED"
+  if ! as_root install -m 0644 -o root -g root "$config_tmp" "$TINY_DFR_STAGED"; then
+    rm -f "$config_tmp"
+    as_root rm -f -- "$TINY_DFR_STAGED"
+    die "could not stage the tiny-dfr config"
+  fi
   rm -f "$config_tmp"
+
+  # Keep a copy of the existing config, whatever it is, so bin/uninstall can
+  # restore it. A copy, not a move: the original stays active until the rename.
+  # cp -a never follows a symlink, it copies the link itself.
+  if [[ -e $TINY_DFR_CONFIG || -L $TINY_DFR_CONFIG ]] && ! is_ours "$TINY_DFR_CONFIG"; then
+    backup=$TINY_DFR_BACKUP
+    if [[ -e $backup || -L $backup ]]; then
+      backup="$TINY_DFR_BACKUP.$(date +%Y%m%d%H%M%S)"
+    fi
+    say "keeping your tiny-dfr config as $backup"
+    if ! as_root cp -a -- "$TINY_DFR_CONFIG" "$backup"; then
+      as_root rm -f -- "$TINY_DFR_STAGED"
+      die "could not back up $TINY_DFR_CONFIG; it was left as it was"
+    fi
+    as_root chown -h root:root -- "$backup"
+  fi
+
+  # rename(2) swaps the file in one step: config.toml is never missing, and a
+  # symlink there is replaced, not followed.
+  as_root mv -fT -- "$TINY_DFR_STAGED" "$TINY_DFR_CONFIG"
 
   as_root rm -f -- "$LEGACY_SVG"
 }
