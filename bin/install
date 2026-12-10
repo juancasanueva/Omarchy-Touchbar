@@ -30,6 +30,7 @@ TINY_DFR_CONFIG="$TINY_DFR_DIR/config.toml"
 TINY_DFR_BACKUP="$TINY_DFR_DIR/config.toml.before-omarchy-touchbar"
 # Where the new config is written before it is renamed over config.toml.
 TINY_DFR_STAGED="$TINY_DFR_DIR/.config.toml.omarchy-touchbar.new"
+TINY_DFR_BACKUP_STAGED="$TINY_DFR_DIR/.config.toml.omarchy-touchbar.backup"
 # The only directory the daemon writes to outside your home (see config.py).
 FRAME_DIR="$TINY_DFR_DIR/omarchy-touchbar"
 # Frames from versions that wrote straight into /etc/tiny-dfr.
@@ -98,7 +99,7 @@ is_ours() {
 # on a directory only root can write (after the first step), and none of them
 # follows a symlink: rm and mv act on the link itself, chown uses -h.
 install_tiny_dfr_config() {
-  local config_tmp status=0 backup nobody_gid
+  local config_tmp status=0 old_backup nobody_gid
 
   # Order matters: tiny-dfr reloads on every change to config.toml and stops
   # for good (crash screen until restarted) if an icon it names is missing. So
@@ -146,20 +147,27 @@ install_tiny_dfr_config() {
   fi
   rm -f "$config_tmp"
 
-  # Keep a copy of the existing config, whatever it is, so bin/uninstall can
-  # restore it. A copy, not a move: the original stays active until the rename.
-  # cp -a never follows a symlink, it copies the link itself.
+  # bin/uninstall always restores $TINY_DFR_BACKUP, so that name must hold the
+  # config this install replaces. Whenever the active config is not ours, it
+  # becomes the backup, even if one already exists (left by an earlier install
+  # that failed before the switch, or by one whose config you later replaced).
+  # The older backup is set aside under a timestamped name, never deleted.
+  # Every step is a copy or a rename: the original stays active until the
+  # final rename, and cp -a copies a symlink itself instead of following it.
   if [[ -e $TINY_DFR_CONFIG || -L $TINY_DFR_CONFIG ]] && ! is_ours "$TINY_DFR_CONFIG"; then
-    backup=$TINY_DFR_BACKUP
-    if [[ -e $backup || -L $backup ]]; then
-      backup="$TINY_DFR_BACKUP.$(date +%Y%m%d%H%M%S)"
-    fi
-    say "keeping your tiny-dfr config as $backup"
-    if ! as_root cp -a -- "$TINY_DFR_CONFIG" "$backup"; then
-      as_root rm -f -- "$TINY_DFR_STAGED"
+    as_root rm -f -- "$TINY_DFR_BACKUP_STAGED"
+    if ! as_root cp -a -- "$TINY_DFR_CONFIG" "$TINY_DFR_BACKUP_STAGED" ||
+      ! as_root chown -h root:root -- "$TINY_DFR_BACKUP_STAGED"; then
+      as_root rm -f -- "$TINY_DFR_STAGED" "$TINY_DFR_BACKUP_STAGED"
       die "could not back up $TINY_DFR_CONFIG; it was left as it was"
     fi
-    as_root chown -h root:root -- "$backup"
+    if [[ -e $TINY_DFR_BACKUP || -L $TINY_DFR_BACKUP ]]; then
+      old_backup="$TINY_DFR_BACKUP.$(date +%Y%m%d%H%M%S)"
+      say "setting the older backup aside as $old_backup"
+      as_root mv -T -- "$TINY_DFR_BACKUP" "$old_backup"
+    fi
+    say "keeping your tiny-dfr config as $TINY_DFR_BACKUP"
+    as_root mv -fT -- "$TINY_DFR_BACKUP_STAGED" "$TINY_DFR_BACKUP"
   fi
 
   # rename(2) swaps the file in one step: config.toml is never missing, and a
